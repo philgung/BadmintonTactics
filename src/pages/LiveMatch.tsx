@@ -12,6 +12,7 @@ interface Props {
 }
 
 const SHOTS = Object.keys(SHOT_LABELS) as ShotType[];
+const QUICK_KEY = 'badminton-quick-entry';
 
 function outcomeChoices(winner: Side): { value: Outcome; label: string }[] {
   return winner === 'me'
@@ -29,6 +30,7 @@ function outcomeChoices(winner: Side): { value: Outcome; label: string }[] {
 
 export function LiveMatch({ match, onChange, onShowStats }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [quick, setQuick] = useState(() => localStorage.getItem(QUICK_KEY) === '1');
   const score = computeScore(match.rallies);
   const current = score.sets[score.sets.length - 1];
   const editing = match.rallies.find((r) => r.id === editingId);
@@ -46,7 +48,14 @@ export function LiveMatch({ match, onChange, onShowStats }: Props) {
     const rallies = [...match.rallies, rally];
     const finished = Boolean(computeScore(rallies).winner);
     onChange({ ...match, rallies, finished });
-    setEditingId(rally.id);
+    setEditingId(quick || finished ? null : rally.id);
+    navigator.vibrate?.(15);
+  };
+
+  const toggleQuick = (value: boolean) => {
+    setQuick(value);
+    localStorage.setItem(QUICK_KEY, value ? '1' : '0');
+    if (value) setEditingId(null);
   };
 
   const undo = () => {
@@ -81,7 +90,7 @@ export function LiveMatch({ match, onChange, onShowStats }: Props) {
 
       {!score.winner && isInterval(current) && (
         <div className="banner info">
-          Pause à 11 : regarde les stats pour ajuster ta tactique.{' '}
+          Pause à 8 : regarde les stats pour ajuster ta tactique.{' '}
           <button className="link" onClick={onShowStats}>Voir les stats</button>
         </div>
       )}
@@ -91,17 +100,13 @@ export function LiveMatch({ match, onChange, onShowStats }: Props) {
           Match terminé : {score.winner === 'me' ? 'victoire' : 'défaite'}.{' '}
           <button className="link" onClick={onShowStats}>Voir l'analyse</button>
         </div>
-      ) : (
-        <div className="point-buttons">
-          <button className="btn big me" onClick={() => addPoint('me')}>+1 {match.me}</button>
-          <button className="btn big opp" onClick={() => addPoint('opp')}>+1 {match.opponent}</button>
-        </div>
-      )}
+      ) : null}
 
       <div className="row-actions">
-        <button className="btn ghost" onClick={undo} disabled={!match.rallies.length}>
-          Annuler le dernier point
-        </button>
+        <label className="toggle">
+          <input type="checkbox" checked={quick} onChange={(e) => toggleQuick(e.target.checked)} />
+          Saisie rapide (score seul)
+        </label>
         <button className="btn ghost" onClick={onShowStats}>Stats</button>
       </div>
 
@@ -111,7 +116,7 @@ export function LiveMatch({ match, onChange, onShowStats }: Props) {
             <strong>
               Détail du point ({editing.winner === 'me' ? 'pour toi' : 'pour l\'adversaire'})
             </strong>
-            <button className="link" onClick={() => setEditingId(null)}>Passer</button>
+            <button className="link" onClick={() => setEditingId(null)}>Fermer</button>
           </div>
 
           <p className="label">Comment s'est fini le point ?</p>
@@ -149,13 +154,27 @@ export function LiveMatch({ match, onChange, onShowStats }: Props) {
               </p>
               <Court
                 selected={editing.zone}
-                onSelect={(zone) => updateRally(editing.id, { zone })}
+                onSelect={(zone) => {
+                  updateRally(editing.id, { zone });
+                  setEditingId(null);
+                }}
               />
-              <button className="btn primary full" onClick={() => setEditingId(null)}>Valider</button>
             </>
           )}
         </div>
       )}
+
+      <div className="point-bar">
+        <button className="btn big me" disabled={Boolean(score.winner)} onClick={() => addPoint('me')}>
+          +1 {match.me}
+        </button>
+        <button className="btn undo" onClick={undo} disabled={!match.rallies.length} aria-label="Annuler le dernier point">
+          ↩
+        </button>
+        <button className="btn big opp" disabled={Boolean(score.winner)} onClick={() => addPoint('opp')}>
+          +1 {match.opponent}
+        </button>
+      </div>
     </section>
   );
 }

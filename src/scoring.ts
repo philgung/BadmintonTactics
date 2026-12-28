@@ -13,12 +13,17 @@ export interface MatchScore {
   winner?: Side;
 }
 
-/** Règles BWF : 21 points, 2 points d'écart, plafond à 30. */
+/** Un set se joue en 15 points, avec 2 points d'écart et un plafond à 21. */
+export const SET_POINTS = 15;
+export const SET_CAP = 21;
+/** Pause quand un joueur atteint la moitié du set (8 points). */
+export const INTERVAL_POINTS = 8;
+
 export function setWinner(me: number, opp: number): Side | undefined {
-  if (me >= 30) return 'me';
-  if (opp >= 30) return 'opp';
-  if (me >= 21 && me - opp >= 2) return 'me';
-  if (opp >= 21 && opp - me >= 2) return 'opp';
+  if (me >= SET_CAP) return 'me';
+  if (opp >= SET_CAP) return 'opp';
+  if (me >= SET_POINTS && me - opp >= 2) return 'me';
+  if (opp >= SET_POINTS && opp - me >= 2) return 'opp';
   return undefined;
 }
 
@@ -43,9 +48,9 @@ export function computeScore(rallies: Rally[]): MatchScore {
   return { sets, currentSet: sets.length, setsWon, winner };
 }
 
-/** Pause de 60 s quand un joueur atteint 11 points dans le set. */
+/** Pause quand un joueur atteint 8 points dans le set. */
 export function isInterval(score: SetScore): boolean {
-  return Math.max(score.me, score.opp) === 11 && score.me !== score.opp;
+  return Math.max(score.me, score.opp) === INTERVAL_POINTS && score.me !== score.opp;
 }
 
 export function newRallyId(): string {

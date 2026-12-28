@@ -50,7 +50,7 @@ export const SCENARIOS: Scenario[] = [
     id: 's4',
     discipline: 'simple',
     situation:
-      "À la pause à 11, tes stats montrent que l'adversaire fait beaucoup de fautes sur ses revers en fond de court.",
+      "À la pause à 8, tes stats montrent que l'adversaire fait beaucoup de fautes sur ses revers en fond de court.",
     options: [
       { text: "Viser systématiquement son fond de court revers, à chaque coup", correct: false, why: "Trop prévisible : il va anticiper et se replacer côté revers." },
       { text: "Ouvrir d'abord le terrain (avant / coup droit) puis envoyer au fond revers", correct: true, why: "On crée la distance à couvrir avant d'exploiter la faiblesse : il arrive en retard sur son revers." },

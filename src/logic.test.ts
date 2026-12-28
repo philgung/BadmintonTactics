@@ -12,24 +12,26 @@ const rally = (winner: Side, extra: Partial<Rally> = {}): Rally => ({
 });
 
 describe('scoring', () => {
-  it('applique les règles BWF de fin de set', () => {
+  it('termine un set à 15 points, 2 points d\'écart, plafond à 21', () => {
+    expect(setWinner(15, 13)).toBe('me');
+    expect(setWinner(15, 14)).toBeUndefined();
+    expect(setWinner(14, 14)).toBeUndefined();
+    expect(setWinner(16, 14)).toBe('me');
+    expect(setWinner(20, 20)).toBeUndefined();
+    expect(setWinner(20, 21)).toBe('opp');
     expect(setWinner(21, 19)).toBe('me');
-    expect(setWinner(21, 20)).toBeUndefined();
-    expect(setWinner(22, 20)).toBe('me');
-    expect(setWinner(29, 29)).toBeUndefined();
-    expect(setWinner(29, 30)).toBe('opp');
   });
 
   it('enchaîne les sets et détermine le vainqueur en 2 sets gagnants', () => {
     const rallies = [
-      ...Array.from({ length: 21 }, () => rally('me')),
-      ...Array.from({ length: 21 }, () => rally('opp')),
-      ...Array.from({ length: 21 }, () => rally('me')),
+      ...Array.from({ length: 15 }, () => rally('me')),
+      ...Array.from({ length: 15 }, () => rally('opp')),
+      ...Array.from({ length: 15 }, () => rally('me')),
     ];
     const s = computeScore(rallies);
     expect(s.setsWon).toEqual({ me: 2, opp: 1 });
     expect(s.winner).toBe('me');
-    expect(s.sets.map((x) => `${x.me}-${x.opp}`)).toEqual(['21-0', '0-21', '21-0']);
+    expect(s.sets.map((x) => `${x.me}-${x.opp}`)).toEqual(['15-0', '0-15', '15-0']);
   });
 });
 
