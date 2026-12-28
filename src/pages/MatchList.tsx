@@ -1,0 +1,104 @@
+import { useRef, useState } from 'react';
+import { matchResultLabel, newRallyId } from '../scoring';
+import { exportMatches, importMatches } from '../storage';
+import type { Match } from '../types';
+
+interface Props {
+  matches: Match[];
+  onOpen: (id: string) => void;
+  onCreate: (m: Match) => void;
+  onDelete: (id: string) => void;
+  onImport: (m: Match[]) => void;
+}
+
+export function MatchList({ matches, onOpen, onCreate, onDelete, onImport }: Props) {
+  const [me, setMe] = useState(() => matches[0]?.me ?? 'Moi');
+  const [opponent, setOpponent] = useState('');
+  const [discipline, setDiscipline] = useState<Match['discipline']>('simple');
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const create = () => {
+    onCreate({
+      id: newRallyId(),
+      date: new Date().toISOString(),
+      me: me.trim() || 'Moi',
+      opponent: opponent.trim() || 'Adversaire',
+      discipline,
+      rallies: [],
+      finished: false,
+    });
+    setOpponent('');
+  };
+
+  return (
+    <section>
+      <div className="card">
+        <h2>Nouveau match</h2>
+        <label>
+          Toi
+          <input value={me} onChange={(e) => setMe(e.target.value)} />
+        </label>
+        <label>
+          Adversaire
+          <input value={opponent} placeholder="Nom de l'adversaire" onChange={(e) => setOpponent(e.target.value)} />
+        </label>
+        <label>
+          Discipline
+          <select value={discipline} onChange={(e) => setDiscipline(e.target.value as Match['discipline'])}>
+            <option value="simple">Simple</option>
+            <option value="double">Double</option>
+            <option value="mixte">Mixte</option>
+          </select>
+        </label>
+        <button className="btn primary full" onClick={create}>Commencer</button>
+      </div>
+
+      <h2>Historique</h2>
+      {matches.length === 0 && <p className="muted">Aucun match enregistré pour l'instant.</p>}
+      <ul className="match-list">
+        {[...matches].reverse().map((m) => (
+          <li key={m.id} className="card match-item">
+            <button className="match-open" onClick={() => onOpen(m.id)}>
+              <strong>vs {m.opponent}</strong>
+              <span className="muted small">
+                {new Date(m.date).toLocaleDateString('fr-FR')} · {m.discipline} · {matchResultLabel(m)}
+                {m.finished ? '' : ' · en cours'}
+              </span>
+            </button>
+            <button
+              className="link danger"
+              onClick={() => {
+                if (confirm(`Supprimer le match contre ${m.opponent} ?`)) onDelete(m.id);
+              }}
+            >
+              Supprimer
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <div className="row-actions">
+        <button className="btn ghost" onClick={() => exportMatches(matches)} disabled={!matches.length}>
+          Exporter (JSON)
+        </button>
+        <button className="btn ghost" onClick={() => fileRef.current?.click()}>Importer</button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/json"
+          hidden
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            try {
+              onImport(await importMatches(f));
+            } catch {
+              alert('Fichier invalide');
+            }
+            e.target.value = '';
+          }}
+        />
+      </div>
+    </section>
+  );
+}

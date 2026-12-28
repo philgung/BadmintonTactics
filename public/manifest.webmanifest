@@ -1,0 +1,15 @@
+{
+  "name": "Badminton Tactique",
+  "short_name": "Bad Tactique",
+  "description": "Saisie de matchs, statistiques et entraînement tactique au badminton.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f1716",
+  "theme_color": "#0f1716",
+  "lang": "fr",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

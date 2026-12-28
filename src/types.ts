@@ -1,0 +1,66 @@
+export type Side = 'me' | 'opp';
+
+export type ShotType =
+  | 'service'
+  | 'degage'
+  | 'amorti'
+  | 'smash'
+  | 'filet'
+  | 'lob'
+  | 'pousse'
+  | 'drive'
+  | 'contre-amorti'
+  | 'defense';
+
+/** Comment le point s'est terminé, du point de vue de celui qui a joué le dernier coup. */
+export type Outcome = 'gagnant' | 'faute-provoquee' | 'faute-directe';
+
+/** Grille 3x3 d'un demi-terrain : ligne 0 = filet, 2 = fond ; colonne 0 = gauche, 2 = droite (vu du joueur). */
+export interface Zone {
+  row: 0 | 1 | 2;
+  col: 0 | 1 | 2;
+}
+
+export interface Rally {
+  id: string;
+  set: number;
+  winner: Side;
+  /** Joueur qui a frappé le dernier coup du point (coup gagnant ou coup fautif). */
+  lastHitter?: Side;
+  outcome?: Outcome;
+  shot?: ShotType;
+  /** Zone du terrain du dernier frappeur, d'où part le dernier coup. */
+  zone?: Zone;
+  note?: string;
+  at: number;
+}
+
+export interface Match {
+  id: string;
+  date: string;
+  me: string;
+  opponent: string;
+  discipline: 'simple' | 'double' | 'mixte';
+  rallies: Rally[];
+  finished: boolean;
+  notes?: string;
+}
+
+export const SHOT_LABELS: Record<ShotType, string> = {
+  service: 'Service',
+  degage: 'Dégagé',
+  amorti: 'Amorti',
+  smash: 'Smash',
+  filet: 'Filet',
+  lob: 'Lob',
+  pousse: 'Poussette',
+  drive: 'Drive',
+  'contre-amorti': 'Contre-amorti',
+  defense: 'Défense / relance',
+};
+
+export const OUTCOME_LABELS: Record<Outcome, string> = {
+  gagnant: 'Coup gagnant',
+  'faute-provoquee': 'Faute provoquée',
+  'faute-directe': 'Faute directe',
+};

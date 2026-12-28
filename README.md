@@ -1,0 +1,76 @@
+# Badminton Tactique
+
+Web app installable sur téléphone (PWA) pour analyser tes matchs de badminton et travailler ta vision tactique.
+
+## Fonctionnalités (v0.1)
+
+- **Saisie de match** : score en direct selon les règles BWF (21 points, 2 d'écart, plafond à 30, 2 sets gagnants), pause à 11 signalée. Chaque point peut être détaillé en quelques touches : type de fin (coup gagnant, faute provoquée, faute directe), dernier coup joué, zone de départ sur une grille 3×3.
+- **Analyse** : points gagnés et perdus, gagnants et fautes par type de coup, cartes de chaleur des zones, conseils tactiques générés à partir des statistiques, notes libres.
+- **Quiz tactique** : situations de jeu en simple et en double, avec l'explication de chaque choix. Les situations sont dans `src/quiz.ts`, tu peux en ajouter.
+- **Données** : stockées sur le téléphone (localStorage). Export et import en JSON depuis l'écran Matchs.
+- **Hors ligne** : après une première visite, l'app fonctionne sans réseau (service worker).
+
+## Démarrer en local
+
+Prérequis : Node.js 20.19 ou plus récent (22 recommandé).
+
+```bash
+npm install
+npm run dev      # http://localhost:5173 ; aussi accessible depuis ton téléphone sur le même Wi-Fi
+npm test         # tests de la logique (score, stats)
+npm run build    # typecheck + build de production dans dist/
+```
+
+Pense à committer le `package-lock.json` créé par le premier `npm install` : la CI utilisera alors `npm ci`, plus rapide et reproductible.
+
+## Git et GitHub
+
+```bash
+git init -b main
+git add .
+git commit -m "Initialisation de Badminton Tactique"
+git remote add origin https://github.com/<ton-compte>/BadmintonTactics.git
+git push -u origin main
+```
+
+## GitHub Actions
+
+Le workflow `.github/workflows/ci.yml` se lance à chaque push et pull request :
+
+1. installe les dépendances ;
+2. lance les tests (`npm test`) ;
+3. vérifie les types et construit l'app (`npm run build`) ;
+4. sur `main`, déploie l'app sur **GitHub Pages**.
+
+Pour activer le déploiement : dans le repo GitHub, ouvre **Settings > Pages** et choisis **Source : GitHub Actions**. L'app est ensuite disponible à `https://<ton-compte>.github.io/<nom-du-repo>/`.
+
+Sur un repo privé, GitHub Pages demande un abonnement payant (Pro, Team ou Enterprise). Sans abonnement, rends le repo public ou supprime le job `deploy` : le build reste vérifié à chaque push.
+
+## Installer sur le téléphone
+
+Ouvre l'URL GitHub Pages sur ton téléphone, puis :
+
+- **Android (Chrome)** : menu ⋮ > *Ajouter à l'écran d'accueil* / *Installer l'application* ;
+- **iPhone (Safari)** : bouton Partager > *Sur l'écran d'accueil*.
+
+## Structure
+
+```
+src/
+  types.ts         modèle de données (match, point, coup, zone)
+  scoring.ts       règles de score BWF
+  stats.ts         statistiques et conseils tactiques
+  quiz.ts          situations du quiz
+  storage.ts       stockage local, export et import
+  components/      terrain (sélection de zone, carte de chaleur)
+  pages/           Matchs, Match en direct, Analyse, Quiz
+public/            manifest PWA, icône, service worker
+```
+
+## Pistes pour la suite
+
+- Analyse vidéo : importer une vidéo et étiqueter les points avec un horodatage.
+- Fiches adversaires : regrouper les stats de tous les matchs contre un même joueur.
+- Saisie plus fine en double (quel joueur de la paire a joué le coup).
+- Synchronisation entre appareils (Supabase ou autre backend).
+- Conseils générés par IA à partir de l'historique.

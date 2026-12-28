@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { computeScore, setWinner } from './scoring';
+import { computeInsights, computeStats, lastHitterFor } from './stats';
+import type { Rally, Side } from './types';
+
+const rally = (winner: Side, extra: Partial<Rally> = {}): Rally => ({
+  id: Math.random().toString(36),
+  set: 1,
+  winner,
+  at: 0,
+  ...extra,
+});
+
+describe('scoring', () => {
+  it('applique les règles BWF de fin de set', () => {
+    expect(setWinner(21, 19)).toBe('me');
+    expect(setWinner(21, 20)).toBeUndefined();
+    expect(setWinner(22, 20)).toBe('me');
+    expect(setWinner(29, 29)).toBeUndefined();
+    expect(setWinner(29, 30)).toBe('opp');
+  });
+
+  it('enchaîne les sets et détermine le vainqueur en 2 sets gagnants', () => {
+    const rallies = [
+      ...Array.from({ length: 21 }, () => rally('me')),
+      ...Array.from({ length: 21 }, () => rally('opp')),
+      ...Array.from({ length: 21 }, () => rally('me')),
+    ];
+    const s = computeScore(rallies);
+    expect(s.setsWon).toEqual({ me: 2, opp: 1 });
+    expect(s.winner).toBe('me');
+    expect(s.sets.map((x) => `${x.me}-${x.opp}`)).toEqual(['21-0', '0-21', '21-0']);
+  });
+});
+
+describe('stats', () => {
+  it('attribue le dernier coup au bon joueur', () => {
+    expect(lastHitterFor('me', 'gagnant')).toBe('me');
+    expect(lastHitterFor('me', 'faute-directe')).toBe('opp');
+    expect(lastHitterFor('opp', 'faute-provoquee')).toBe('me');
+  });
+
+  it('compte gagnants, fautes et zones', () => {
+    const rallies = [
+      rally('me', { outcome: 'gagnant', shot: 'smash', zone: { row: 1, col: 2 } }),
+      rally('me', { outcome: 'gagnant', shot: 'smash', zone: { row: 1, col: 2 } }),
+      rally('opp', { outcome: 'faute-directe', shot: 'degage', zone: { row: 2, col: 0 } }),
+      rally('opp', { outcome: 'faute-directe', shot: 'degage', zone: { row: 2, col: 0 } }),
+      rally('opp', { outcome: 'faute-directe', shot: 'degage', zone: { row: 2, col: 0 } }),
+    ];
+    const s = computeStats(rallies);
+    expect(s.me.winners).toBe(2);
+    expect(s.me.unforcedErrors).toBe(3);
+    expect(s.me.errorsByShot.degage).toBe(3);
+    expect(s.me.errorZones[2][0]).toBe(3);
+    const insights = computeInsights(s).map((i) => i.text).join(' ');
+    expect(insights).toContain('Dégagé');
+    expect(insights).toContain('fond de court, côté gauche');
+  });
+});
