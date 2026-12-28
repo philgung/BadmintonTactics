@@ -1,39 +1,38 @@
 import { useState } from 'react';
-import { Court } from '../components/Court';
-import { computeScore, isInterval, newRallyId } from '../scoring';
-import { lastHitterFor } from '../stats';
-import { SHOT_LABELS } from '../types';
-import type { Match, Outcome, Rally, ShotType, Side } from '../types';
+import { RallyDetail } from '../components/RallyDetail';
+import { PRESETS, rallyFromPreset } from '../presets';
+import type { Preset } from '../presets';
+import { computeScore, INTERVAL_POINTS, isInterval, newRallyId } from '../scoring';
+import type { Match, Rally, Side } from '../types';
 
 interface Props {
   match: Match;
   onChange: (m: Match) => void;
   onShowStats: () => void;
+  onReview: () => void;
 }
 
-const SHOTS = Object.keys(SHOT_LABELS) as ShotType[];
-const QUICK_KEY = 'badminton-quick-entry';
+/** score : points seuls ; express : un toucher par point ; detail : point puis détail. */
+type Mode = 'score' | 'express' | 'detail';
+const MODE_KEY = 'badminton-entry-mode';
+const MODES: { value: Mode; label: string }[] = [
+  { value: 'express', label: 'Express' },
+  { value: 'detail', label: 'Détaillé' },
+  { value: 'score', label: 'Score seul' },
+];
 
-function outcomeChoices(winner: Side): { value: Outcome; label: string }[] {
-  return winner === 'me'
-    ? [
-        { value: 'gagnant', label: 'Mon coup gagnant' },
-        { value: 'faute-provoquee', label: 'Faute provoquée (adv.)' },
-        { value: 'faute-directe', label: 'Faute directe (adv.)' },
-      ]
-    : [
-        { value: 'gagnant', label: 'Coup gagnant adverse' },
-        { value: 'faute-provoquee', label: 'Ma faute provoquée' },
-        { value: 'faute-directe', label: 'Ma faute directe' },
-      ];
+function loadMode(): Mode {
+  const v = localStorage.getItem(MODE_KEY);
+  return v === 'score' || v === 'detail' || v === 'express' ? v : 'express';
 }
 
-export function LiveMatch({ match, onChange, onShowStats }: Props) {
+export function LiveMatch({ match, onChange, onShowStats, onReview }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [quick, setQuick] = useState(() => localStorage.getItem(QUICK_KEY) === '1');
+  const [mode, setMode] = useState<Mode>(loadMode);
   const score = computeScore(match.rallies);
   const current = score.sets[score.sets.length - 1];
   const editing = match.rallies.find((r) => r.id === editingId);
+  const over = Boolean(score.winner);
 
   const updateRally = (id: string, patch: Partial<Rally>) => {
     onChange({
@@ -42,21 +41,21 @@ export function LiveMatch({ match, onChange, onShowStats }: Props) {
     });
   };
 
-  const addPoint = (winner: Side) => {
-    if (score.winner) return;
-    const rally: Rally = { id: newRallyId(), set: score.currentSet, winner, at: Date.now() };
+  /** Ajoute un point ; `open` ouvre le panneau de détail dessus. */
+  const push = (rally: Rally, open: boolean) => {
+    if (over) return;
     const rallies = [...match.rallies, rally];
     const finished = Boolean(computeScore(rallies).winner);
     onChange({ ...match, rallies, finished });
-    setEditingId(quick || finished ? null : rally.id);
+    setEditingId(open && !finished ? rally.id : null);
     navigator.vibrate?.(15);
   };
 
-  const toggleQuick = (value: boolean) => {
-    setQuick(value);
-    localStorage.setItem(QUICK_KEY, value ? '1' : '0');
-    if (value) setEditingId(null);
-  };
+  const addPoint = (winner: Side, open: boolean) =>
+    push({ id: newRallyId(), set: score.currentSet, winner, at: Date.now() }, open);
+
+  const addPreset = (winner: Side, preset: Preset) =>
+    push(rallyFromPreset(score.currentSet, winner, preset), false);
 
   const undo = () => {
     if (!match.rallies.length) return;
@@ -64,7 +63,32 @@ export function LiveMatch({ match, onChange, onShowStats }: Props) {
     setEditingId(null);
   };
 
-  const hitter = editing?.outcome ? lastHitterFor(editing.winner, editing.outcome) : undefined;
+  const chooseMode = (m: Mode) => {
+    setMode(m);
+    localStorage.setItem(MODE_KEY, m);
+    setEditingId(null);
+  };
+
+  const sideColumn = (side: Side) => {
+    const name = side === 'me' ? match.me : match.opponent;
+    return (
+      <div className={`quick-col ${side}`}>
+        {PRESETS.map((p) => (
+          <button
+            key={p.label.me}
+            className={`btn quick ${side}`}
+            disabled={over}
+            onClick={() => addPreset(side, p)}
+          >
+            {p.label[side]}
+          </button>
+        ))}
+        <button className={`btn quick other ${side}`} disabled={over} onClick={() => addPoint(side, true)}>
+          +1 {name} · autre…
+        </button>
+      </div>
+    );
+  };
 
   return (
     <section className="live">
@@ -88,25 +112,34 @@ export function LiveMatch({ match, onChange, onShowStats }: Props) {
         </p>
       )}
 
-      {!score.winner && isInterval(current) && (
+      {!over && isInterval(current) && (
         <div className="banner info">
-          Pause à 8 : regarde les stats pour ajuster ta tactique.{' '}
+          Pause à {INTERVAL_POINTS} : regarde les stats pour ajuster ta tactique.{' '}
           <button className="link" onClick={onShowStats}>Voir les stats</button>
         </div>
       )}
 
-      {score.winner ? (
+      {over && (
         <div className="banner good">
           Match terminé : {score.winner === 'me' ? 'victoire' : 'défaite'}.{' '}
+          <button className="link" onClick={onReview}>Compléter les points</button>{' · '}
           <button className="link" onClick={onShowStats}>Voir l'analyse</button>
         </div>
-      ) : null}
+      )}
 
       <div className="row-actions">
-        <label className="toggle">
-          <input type="checkbox" checked={quick} onChange={(e) => toggleQuick(e.target.checked)} />
-          Saisie rapide (score seul)
-        </label>
+        <div className="seg" role="group" aria-label="Mode de saisie">
+          {MODES.map((m) => (
+            <button
+              key={m.value}
+              className={`seg-btn${mode === m.value ? ' on' : ''}`}
+              onClick={() => chooseMode(m.value)}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+        <button className="btn ghost" onClick={onReview} disabled={!match.rallies.length}>Revoir</button>
         <button className="btn ghost" onClick={onShowStats}>Stats</button>
       </div>
 
@@ -114,66 +147,32 @@ export function LiveMatch({ match, onChange, onShowStats }: Props) {
         <div className="detail card">
           <div className="detail-head">
             <strong>
-              Détail du point ({editing.winner === 'me' ? 'pour toi' : 'pour l\'adversaire'})
+              Détail du point ({editing.winner === 'me' ? 'pour toi' : "pour l'adversaire"})
             </strong>
             <button className="link" onClick={() => setEditingId(null)}>Fermer</button>
           </div>
-
-          <p className="label">Comment s'est fini le point ?</p>
-          <div className="chips">
-            {outcomeChoices(editing.winner).map((o) => (
-              <button
-                key={o.value}
-                className={`chip${editing.outcome === o.value ? ' on' : ''}`}
-                onClick={() =>
-                  updateRally(editing.id, { outcome: o.value, lastHitter: lastHitterFor(editing.winner, o.value) })
-                }
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
-
-          {editing.outcome && (
-            <>
-              <p className="label">Dernier coup joué ({hitter === 'me' ? 'par toi' : "par l'adversaire"})</p>
-              <div className="chips">
-                {SHOTS.map((s) => (
-                  <button
-                    key={s}
-                    className={`chip${editing.shot === s ? ' on' : ''}`}
-                    onClick={() => updateRally(editing.id, { shot: s })}
-                  >
-                    {SHOT_LABELS[s]}
-                  </button>
-                ))}
-              </div>
-
-              <p className="label">
-                D'où est parti ce coup ? (demi-terrain {hitter === 'me' ? 'de toi' : "de l'adversaire"}, vu par lui)
-              </p>
-              <Court
-                selected={editing.zone}
-                onSelect={(zone) => {
-                  updateRally(editing.id, { zone });
-                  setEditingId(null);
-                }}
-              />
-            </>
-          )}
+          <RallyDetail
+            rally={editing}
+            onPatch={(patch) => updateRally(editing.id, patch)}
+            onDone={() => setEditingId(null)}
+          />
         </div>
       )}
 
-      <div className="point-bar">
-        <button className="btn big me" disabled={Boolean(score.winner)} onClick={() => addPoint('me')}>
-          +1 {match.me}
-        </button>
+      <div className={`point-bar ${mode}`}>
+        {mode === 'express' ? sideColumn('me') : (
+          <button className="btn big me" disabled={over} onClick={() => addPoint('me', mode === 'detail')}>
+            +1 {match.me}
+          </button>
+        )}
         <button className="btn undo" onClick={undo} disabled={!match.rallies.length} aria-label="Annuler le dernier point">
           ↩
         </button>
-        <button className="btn big opp" disabled={Boolean(score.winner)} onClick={() => addPoint('opp')}>
-          +1 {match.opponent}
-        </button>
+        {mode === 'express' ? sideColumn('opp') : (
+          <button className="btn big opp" disabled={over} onClick={() => addPoint('opp', mode === 'detail')}>
+            +1 {match.opponent}
+          </button>
+        )}
       </div>
     </section>
   );

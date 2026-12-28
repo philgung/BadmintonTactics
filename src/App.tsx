@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LiveMatch } from './pages/LiveMatch';
 import { MatchList } from './pages/MatchList';
+import { MatchReview } from './pages/MatchReview';
 import { MatchStats } from './pages/MatchStats';
 import { Quiz } from './pages/Quiz';
 import { loadMatches, saveMatches } from './storage';
@@ -10,6 +11,7 @@ type View =
   | { name: 'list' }
   | { name: 'match'; id: string }
   | { name: 'stats'; id: string }
+  | { name: 'review'; id: string }
   | { name: 'quiz' };
 
 export default function App() {
@@ -56,11 +58,24 @@ export default function App() {
         {view.name === 'match' && current && (
           <>
             <button className="link" onClick={() => setView({ name: 'list' })}>← Matchs</button>
-            <LiveMatch match={current} onChange={update} onShowStats={() => setView({ name: 'stats', id: current.id })} />
+            <LiveMatch
+              match={current}
+              onChange={update}
+              onShowStats={() => setView({ name: 'stats', id: current.id })}
+              onReview={() => setView({ name: 'review', id: current.id })}
+            />
           </>
         )}
         {view.name === 'stats' && current && (
           <MatchStats match={current} onChange={update} onBack={() => setView({ name: 'match', id: current.id })} />
+        )}
+        {view.name === 'review' && current && (
+          <MatchReview
+            match={current}
+            onChange={update}
+            onBack={() => setView({ name: 'match', id: current.id })}
+            onShowStats={() => setView({ name: 'stats', id: current.id })}
+          />
         )}
         {view.name === 'quiz' && <Quiz />}
       </main>

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PRESETS, rallyFromPreset } from './presets';
 import { computeScore, setWinner } from './scoring';
 import { computeInsights, computeStats, lastHitterFor } from './stats';
 import type { Rally, Side } from './types';
@@ -32,6 +33,17 @@ describe('scoring', () => {
     expect(s.setsWon).toEqual({ me: 2, opp: 1 });
     expect(s.winner).toBe('me');
     expect(s.sets.map((x) => `${x.me}-${x.opp}`)).toEqual(['15-0', '0-15', '15-0']);
+  });
+});
+
+describe('presets', () => {
+  it('crée un point complet attribué au bon joueur', () => {
+    const faute = PRESETS.find((p) => p.outcome === 'faute-directe')!;
+    const r = rallyFromPreset(2, 'me', faute);
+    expect(r).toMatchObject({ set: 2, winner: 'me', outcome: 'faute-directe', lastHitter: 'opp', shot: faute.shot });
+    const s = computeStats([r]);
+    expect(s.opp.unforcedErrors).toBe(1);
+    expect(s.detailed).toBe(1);
   });
 });
 

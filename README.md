@@ -4,7 +4,7 @@ Web app installable sur téléphone (PWA) pour analyser tes matchs de badminton 
 
 ## Fonctionnalités (v0.1)
 
-- **Saisie de match** : score en direct (sets de 15 points, 2 d'écart, plafond à 21, 2 sets gagnants), pause à 8 signalée, boutons +1 fixés en bas de l'écran et mode « saisie rapide » (score seul). Chaque point peut être détaillé en quelques touches : type de fin (coup gagnant, faute provoquée, faute directe), dernier coup joué, zone de départ sur une grille 3×3.
+- **Saisie de match** : score en direct (sets de 15 points, 2 d'écart, plafond à 21, 2 sets gagnants), pause à 8 signalée, boutons fixés en bas de l'écran, avec trois modes de saisie : **Express** (un toucher = point + type de fin + coup, ex. « Smash gagnant »), **Détaillé** (point puis panneau de détail) et **Score seul**. Un écran **Revoir** repasse les points un par un après le match pour compléter le détail. Chaque point peut être détaillé en quelques touches : type de fin (coup gagnant, faute provoquée, faute directe), dernier coup joué, zone de départ sur une grille 3×3.
 - **Analyse** : points gagnés et perdus, gagnants et fautes par type de coup, cartes de chaleur des zones, conseils tactiques générés à partir des statistiques, notes libres.
 - **Quiz tactique** : situations de jeu en simple et en double, avec l'explication de chaque choix. Les situations sont dans `src/quiz.ts`, tu peux en ajouter.
 - **Données** : stockées sur le téléphone (localStorage). Export et import en JSON depuis l'écran Matchs.

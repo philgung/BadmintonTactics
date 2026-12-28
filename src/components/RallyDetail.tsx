@@ -1,0 +1,76 @@
+import { lastHitterFor } from '../stats';
+import { SHOT_LABELS } from '../types';
+import type { Outcome, Rally, ShotType, Side } from '../types';
+import { Court } from './Court';
+
+const SHOTS = Object.keys(SHOT_LABELS) as ShotType[];
+
+export function outcomeChoices(winner: Side): { value: Outcome; label: string }[] {
+  return winner === 'me'
+    ? [
+        { value: 'gagnant', label: 'Mon coup gagnant' },
+        { value: 'faute-provoquee', label: 'Faute provoquée (adv.)' },
+        { value: 'faute-directe', label: 'Faute directe (adv.)' },
+      ]
+    : [
+        { value: 'gagnant', label: 'Coup gagnant adverse' },
+        { value: 'faute-provoquee', label: 'Ma faute provoquée' },
+        { value: 'faute-directe', label: 'Ma faute directe' },
+      ];
+}
+
+interface Props {
+  rally: Rally;
+  onPatch: (patch: Partial<Rally>) => void;
+  /** Appelé quand la zone est choisie : le détail est complet. */
+  onDone: () => void;
+}
+
+/** Formulaire de détail d'un point : type de fin, dernier coup, zone de départ. */
+export function RallyDetail({ rally, onPatch, onDone }: Props) {
+  const hitter = rally.outcome ? lastHitterFor(rally.winner, rally.outcome) : undefined;
+  return (
+    <>
+      <p className="label">Comment s'est fini le point ?</p>
+      <div className="chips">
+        {outcomeChoices(rally.winner).map((o) => (
+          <button
+            key={o.value}
+            className={`chip${rally.outcome === o.value ? ' on' : ''}`}
+            onClick={() => onPatch({ outcome: o.value, lastHitter: lastHitterFor(rally.winner, o.value) })}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+
+      {rally.outcome && (
+        <>
+          <p className="label">Dernier coup joué ({hitter === 'me' ? 'par toi' : "par l'adversaire"})</p>
+          <div className="chips">
+            {SHOTS.map((s) => (
+              <button
+                key={s}
+                className={`chip${rally.shot === s ? ' on' : ''}`}
+                onClick={() => onPatch({ shot: s })}
+              >
+                {SHOT_LABELS[s]}
+              </button>
+            ))}
+          </div>
+
+          <p className="label">
+            D'où est parti ce coup ? (demi-terrain {hitter === 'me' ? 'de toi' : "de l'adversaire"}, vu par lui)
+          </p>
+          <Court
+            selected={rally.zone}
+            onSelect={(zone) => {
+              onPatch({ zone });
+              onDone();
+            }}
+          />
+        </>
+      )}
+    </>
+  );
+}

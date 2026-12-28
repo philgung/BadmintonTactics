@@ -69,9 +69,19 @@ h3 { font-size: 1rem; margin: 20px 0 8px; color: var(--muted); text-transform: u
   padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); margin-top: 12px;
   background: linear-gradient(to top, var(--bg) 80%, transparent); z-index: 2; }
 .point-bar .big { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.point-bar.express { align-items: stretch; }
+.quick-col { display: grid; gap: 6px; align-content: end; min-width: 0; }
+.btn.quick { padding: 12px 6px; font-weight: 600; font-size: .95rem; border-radius: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn.quick.me { background: var(--me); color: var(--accent-ink); }
+.btn.quick.opp { background: var(--opp); color: #3a1300; }
+.btn.quick.other { background: transparent; border: 1px dashed currentColor; font-weight: 500; }
+.btn.quick.other.me { color: var(--me); }
+.btn.quick.other.opp { color: var(--opp); }
+.seg { display: flex; flex: 3; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.seg-btn { flex: 1; background: transparent; border: none; padding: 10px 6px; font-size: .9rem; }
+.seg-btn.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.ok { color: var(--accent); }
 .btn.undo { font-size: 1.4rem; padding: 0 16px; border-radius: 16px; background: var(--surface-2); }
-.toggle { flex: 2; display: flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--muted); }
-.toggle input { width: auto; }
 
 .banner { border-radius: 12px; padding: 10px 12px; margin-top: 12px; }
 .banner.info { background: #213a4a; }
