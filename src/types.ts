@@ -41,6 +41,8 @@ export interface Match {
   me: string;
   opponent: string;
   discipline: 'simple' | 'double' | 'mixte';
+  /** Qui sert en premier au début du match (par défaut : moi). */
+  firstServer?: Side;
   rallies: Rally[];
   finished: boolean;
   notes?: string;

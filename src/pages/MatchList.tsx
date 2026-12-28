@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
+import { matchesAgainst } from '../analysis';
+import { OpponentCard } from '../components/OpponentCard';
 import { matchResultLabel, newRallyId } from '../scoring';
 import { exportMatches, importMatches } from '../storage';
-import type { Match } from '../types';
+import type { Match, Side } from '../types';
 
 interface Props {
   matches: Match[];
@@ -15,7 +17,9 @@ export function MatchList({ matches, onOpen, onCreate, onDelete, onImport }: Pro
   const [me, setMe] = useState(() => matches[0]?.me ?? 'Moi');
   const [opponent, setOpponent] = useState('');
   const [discipline, setDiscipline] = useState<Match['discipline']>('simple');
+  const [firstServer, setFirstServer] = useState<Side>('me');
   const fileRef = useRef<HTMLInputElement>(null);
+  const history = matchesAgainst(matches, opponent);
 
   const create = () => {
     onCreate({
@@ -24,6 +28,7 @@ export function MatchList({ matches, onOpen, onCreate, onDelete, onImport }: Pro
       me: me.trim() || 'Moi',
       opponent: opponent.trim() || 'Adversaire',
       discipline,
+      firstServer,
       rallies: [],
       finished: false,
     });
@@ -41,6 +46,14 @@ export function MatchList({ matches, onOpen, onCreate, onDelete, onImport }: Pro
         <label>
           Adversaire
           <input value={opponent} placeholder="Nom de l'adversaire" onChange={(e) => setOpponent(e.target.value)} />
+        </label>
+        <OpponentCard name={opponent.trim()} history={history} defaultOpen />
+        <label>
+          Qui sert en premier ?
+          <select value={firstServer} onChange={(e) => setFirstServer(e.target.value as Side)}>
+            <option value="me">Moi</option>
+            <option value="opp">L'adversaire</option>
+          </select>
         </label>
         <label>
           Discipline

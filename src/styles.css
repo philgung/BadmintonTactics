@@ -134,3 +134,20 @@ h3 { font-size: 1rem; margin: 20px 0 8px; color: var(--muted); text-transform: u
 .option.dim { opacity: .5; }
 .option:disabled { cursor: default; }
 .big-score { font-size: 3rem; font-weight: 800; margin: 10px 0 20px; }
+
+.serve { color: var(--warn); }
+.tiles.two { grid-template-columns: 1fr 1fr; }
+.warn-text { color: var(--warn); }
+.chart { width: 100%; height: auto; }
+.chart .axis { stroke: var(--line); }
+.chart .line { fill: none; stroke: var(--accent); stroke-width: 2; }
+.chart .dot { fill: var(--accent); }
+.chart .target { stroke: var(--warn); stroke-dasharray: 4 3; }
+.chart .tick { fill: var(--muted); font-size: 9px; }
+.chart .val { fill: var(--text); font-size: 9px; font-weight: 600; }
+.goal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.opponent summary { cursor: pointer; }
+.opponent .insights { margin-top: 10px; }
+.runs { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; font-size: .9rem; }
+.runs .me { color: var(--me); }
+.runs .opp { color: var(--opp); }

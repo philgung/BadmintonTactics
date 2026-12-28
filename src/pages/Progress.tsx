@@ -1,0 +1,99 @@
+import { useState } from 'react';
+import { LineChart } from '../components/LineChart';
+import { metricsHistory } from '../analysis';
+import type { Goal } from '../analysis';
+import { SHOT_LABELS } from '../types';
+import type { Match, ShotType } from '../types';
+
+const GOAL_KEY = 'badminton-goal';
+const SHOTS = Object.keys(SHOT_LABELS) as ShotType[];
+
+function loadGoal(): Goal | null {
+  try {
+    const raw = localStorage.getItem(GOAL_KEY);
+    return raw ? (JSON.parse(raw) as Goal) : null;
+  } catch {
+    return null;
+  }
+}
+
+const short = (iso: string) =>
+  new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+
+export function Progress({ matches }: { matches: Match[] }) {
+  const history = metricsHistory(matches);
+  const labels = history.map((m) => short(m.date));
+  const [goal, setGoal] = useState<Goal | null>(loadGoal);
+
+  const saveGoal = (g: Goal | null) => {
+    setGoal(g);
+    if (g) localStorage.setItem(GOAL_KEY, JSON.stringify(g));
+    else localStorage.removeItem(GOAL_KEY);
+  };
+
+  const goalValues = goal ? history.map((m) => m.myErrorsByShot[goal.shot] ?? 0) : [];
+  const lastGoalValue = goalValues[goalValues.length - 1];
+
+  return (
+    <section>
+      <h2>Progression</h2>
+      <p className="muted small">
+        {history.length} match(s) pris en compte (au moins 10 points saisis chacun).
+      </p>
+
+      <div className="card">
+        <h3>Objectif</h3>
+        <div className="goal-row">
+          <label>
+            Coup à travailler
+            <select
+              value={goal?.shot ?? ''}
+              onChange={(e) =>
+                saveGoal(e.target.value ? { shot: e.target.value as ShotType, max: goal?.max ?? 3 } : null)
+              }
+            >
+              <option value="">Aucun objectif</option>
+              {SHOTS.map((s) => (
+                <option key={s} value={s}>{SHOT_LABELS[s]}</option>
+              ))}
+            </select>
+          </label>
+          {goal && (
+            <label>
+              Fautes max par match
+              <input
+                type="number"
+                min={0}
+                value={goal.max}
+                onChange={(e) => saveGoal({ ...goal, max: Math.max(0, Number(e.target.value) || 0) })}
+              />
+            </label>
+          )}
+        </div>
+        {goal && history.length > 0 && (
+          <>
+            <p className={lastGoalValue <= goal.max ? 'ok' : 'warn-text'}>
+              Dernier match : {lastGoalValue} faute(s) sur « {SHOT_LABELS[goal.shot]} »{' '}
+              {lastGoalValue <= goal.max ? '— objectif tenu ✓' : `— objectif : ${goal.max} au plus`}
+            </p>
+            <LineChart values={goalValues} labels={labels} target={goal.max} />
+          </>
+        )}
+      </div>
+
+      <Chart title="Points gagnés (%)" values={history.map((m) => m.winRate)} labels={labels} unit="%" />
+      <Chart title="Fautes directes pour 100 points" values={history.map((m) => m.unforcedPer100)} labels={labels} />
+      <Chart title="Coups gagnants pour 100 points" values={history.map((m) => m.winnersPer100)} labels={labels} />
+      <Chart title="Points gagnés quand je sers (%)" values={history.map((m) => m.serveWinRate)} labels={labels} unit="%" />
+    </section>
+  );
+}
+
+function Chart(props: { title: string; values: (number | null)[]; labels: string[]; unit?: string }) {
+  return (
+    <div className="card">
+      <h3>{props.title}</h3>
+      <LineChart values={props.values} labels={props.labels} unit={props.unit} />
+    </div>
+  );
+}

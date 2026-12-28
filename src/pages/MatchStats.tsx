@@ -1,3 +1,4 @@
+import { average, findRuns, matchMetrics, pct, pressureStats, previousMatches, serviceStats } from '../analysis';
 import { Court } from '../components/Court';
 import { computeScore } from '../scoring';
 import { computeInsights, computeStats } from '../stats';
@@ -6,14 +7,29 @@ import type { Match, ShotType } from '../types';
 
 interface Props {
   match: Match;
+  /** Tous les matchs, pour comparer avec les précédents. */
+  allMatches: Match[];
   onChange: (m: Match) => void;
   onBack: () => void;
 }
 
-export function MatchStats({ match, onChange, onBack }: Props) {
+export function MatchStats({ match, allMatches, onChange, onBack }: Props) {
   const score = computeScore(match.rallies);
   const stats = computeStats(match.rallies);
   const insights = computeInsights(stats);
+  const service = serviceStats(match.rallies, match.firstServer);
+  const pressure = pressureStats(match.rallies);
+  const runs = findRuns(match.rallies);
+  const longest = (side: 'me' | 'opp') => Math.max(0, ...runs.filter((r) => r.side === side).map((r) => r.length));
+  const prev = previousMatches(allMatches, match).map(matchMetrics);
+  const cur = matchMetrics(match);
+  const compare = [
+    { label: 'Points gagnés (%)', now: cur.winRate, avg: average(prev.map((p) => p.winRate)), better: 'up' as const },
+    { label: 'Fautes directes /100 pts', now: cur.unforcedPer100, avg: average(prev.map((p) => p.unforcedPer100)), better: 'down' as const },
+    { label: 'Gagnants /100 pts', now: cur.winnersPer100, avg: average(prev.map((p) => p.winnersPer100)), better: 'up' as const },
+    { label: 'Points gagnés à mon service (%)', now: cur.serveWinRate, avg: average(prev.map((p) => p.serveWinRate)), better: 'up' as const },
+  ];
+  const rateText = (r: { played: number; won: number }) => (r.played ? `${pct(r)} % (${r.won}/${r.played})` : '—');
   const shots = Object.keys(SHOT_LABELS) as ShotType[];
   const shotRows = shots
     .map((s) => ({
@@ -47,6 +63,66 @@ export function MatchStats({ match, onChange, onBack }: Props) {
       <p className="muted small">
         {stats.detailed} point(s) détaillé(s) sur {stats.total}.
       </p>
+
+      <h3>Service</h3>
+      <div className="tiles two">
+        <div className="tile">
+          <span className="tile-value">{rateText(service.onMyServe)}</span>
+          <span className="tile-label">Points gagnés quand je sers</span>
+        </div>
+        <div className="tile">
+          <span className="tile-value">{rateText(service.onOppServe)}</span>
+          <span className="tile-label">Points gagnés quand l'adversaire sert</span>
+        </div>
+      </div>
+
+      <h3>Moments clés</h3>
+      <div className="card">
+        <p>
+          Sous pression (fin de set serrée) : <strong>{rateText(pressure.pressure)}</strong> de points gagnés,
+          contre <strong>{rateText(pressure.normal)}</strong> le reste du temps.
+        </p>
+        <p>
+          Meilleure série : <strong>{longest('me')}</strong> point(s) d'affilée pour toi,{' '}
+          <strong>{longest('opp')}</strong> pour l'adversaire.
+        </p>
+        {runs.length > 0 ? (
+          <ul className="runs">
+            {runs.map((r, k) => (
+              <li key={k} className={r.side}>
+                Set {r.set} : série de {r.length} pour {r.side === 'me' ? 'toi' : "l'adversaire"} (
+                {r.from.me}-{r.from.opp} → {r.to.me}-{r.to.opp})
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted small">Aucune série de 3 points d'affilée ou plus.</p>
+        )}
+      </div>
+
+      {prev.length > 0 && (
+        <>
+          <h3>Par rapport à tes {prev.length} matchs précédents</h3>
+          <table className="table">
+            <thead>
+              <tr><th>Indicateur</th><th>Ce match</th><th>Moyenne</th></tr>
+            </thead>
+            <tbody>
+              {compare.map((c) => {
+                const diff = c.now !== null && c.avg !== null ? c.now - c.avg : 0;
+                const good = c.better === 'up' ? diff > 0 : diff < 0;
+                return (
+                  <tr key={c.label}>
+                    <td>{c.label}</td>
+                    <td className={diff === 0 ? '' : good ? 'ok' : 'warn-text'}>{c.now ?? '—'}</td>
+                    <td>{c.avg ?? '—'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </>
+      )}
 
       <h3>Conseils tactiques</h3>
       <ul className="insights">

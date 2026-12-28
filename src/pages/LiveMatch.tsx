@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { nextServer } from '../analysis';
+import { OpponentCard } from '../components/OpponentCard';
 import { RallyDetail } from '../components/RallyDetail';
 import { PRESETS, rallyFromPreset } from '../presets';
 import type { Preset } from '../presets';
@@ -10,6 +12,8 @@ interface Props {
   onChange: (m: Match) => void;
   onShowStats: () => void;
   onReview: () => void;
+  /** Matchs précédents contre le même adversaire. */
+  history: Match[];
 }
 
 /** score : points seuls ; express : un toucher par point ; detail : point puis détail. */
@@ -26,13 +30,14 @@ function loadMode(): Mode {
   return v === 'score' || v === 'detail' || v === 'express' ? v : 'express';
 }
 
-export function LiveMatch({ match, onChange, onShowStats, onReview }: Props) {
+export function LiveMatch({ match, onChange, onShowStats, onReview, history }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>(loadMode);
   const score = computeScore(match.rallies);
   const current = score.sets[score.sets.length - 1];
   const editing = match.rallies.find((r) => r.id === editingId);
   const over = Boolean(score.winner);
+  const server = over ? undefined : nextServer(match.rallies, match.firstServer);
 
   const updateRally = (id: string, patch: Partial<Rally>) => {
     onChange({
@@ -94,17 +99,19 @@ export function LiveMatch({ match, onChange, onShowStats, onReview }: Props) {
     <section className="live">
       <div className="scoreboard">
         <div className="player">
-          <span className="name">{match.me}</span>
+          <span className="name">{server === 'me' && <span className="serve" title="Au service">● </span>}{match.me}</span>
           <span className="sets">{score.setsWon.me}</span>
           <span className="points">{current.me}</span>
         </div>
         <div className="set-label">Set {score.currentSet}</div>
         <div className="player">
-          <span className="name">{match.opponent}</span>
+          <span className="name">{server === 'opp' && <span className="serve" title="Au service">● </span>}{match.opponent}</span>
           <span className="sets">{score.setsWon.opp}</span>
           <span className="points">{current.opp}</span>
         </div>
       </div>
+
+      <OpponentCard name={match.opponent} history={history} />
 
       {score.sets.length > 1 && (
         <p className="muted center">

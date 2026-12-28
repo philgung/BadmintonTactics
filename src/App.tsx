@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { matchesAgainst } from './analysis';
 import { LiveMatch } from './pages/LiveMatch';
 import { MatchList } from './pages/MatchList';
 import { MatchReview } from './pages/MatchReview';
+import { Progress } from './pages/Progress';
 import { MatchStats } from './pages/MatchStats';
 import { Quiz } from './pages/Quiz';
 import { loadMatches, saveMatches } from './storage';
@@ -12,6 +14,7 @@ type View =
   | { name: 'match'; id: string }
   | { name: 'stats'; id: string }
   | { name: 'review'; id: string }
+  | { name: 'progress' }
   | { name: 'quiz' };
 
 export default function App() {
@@ -28,8 +31,14 @@ export default function App() {
       <header className="topbar">
         <h1>Badminton Tactique</h1>
         <nav>
-          <button className={view.name !== 'quiz' ? 'tab on' : 'tab'} onClick={() => setView({ name: 'list' })}>
+          <button
+            className={view.name !== 'quiz' && view.name !== 'progress' ? 'tab on' : 'tab'}
+            onClick={() => setView({ name: 'list' })}
+          >
             Matchs
+          </button>
+          <button className={view.name === 'progress' ? 'tab on' : 'tab'} onClick={() => setView({ name: 'progress' })}>
+            Progression
           </button>
           <button className={view.name === 'quiz' ? 'tab on' : 'tab'} onClick={() => setView({ name: 'quiz' })}>
             Quiz tactique
@@ -63,11 +72,12 @@ export default function App() {
               onChange={update}
               onShowStats={() => setView({ name: 'stats', id: current.id })}
               onReview={() => setView({ name: 'review', id: current.id })}
+              history={matchesAgainst(matches, current.opponent, current.id)}
             />
           </>
         )}
         {view.name === 'stats' && current && (
-          <MatchStats match={current} onChange={update} onBack={() => setView({ name: 'match', id: current.id })} />
+          <MatchStats match={current} allMatches={matches} onChange={update} onBack={() => setView({ name: 'match', id: current.id })} />
         )}
         {view.name === 'review' && current && (
           <MatchReview
@@ -77,6 +87,7 @@ export default function App() {
             onShowStats={() => setView({ name: 'stats', id: current.id })}
           />
         )}
+        {view.name === 'progress' && <Progress matches={matches} />}
         {view.name === 'quiz' && <Quiz />}
       </main>
     </div>
