@@ -46,6 +46,8 @@ export interface Match {
   discipline: 'simple' | 'double' | 'mixte';
   /** Qui sert en premier au début du match (par défaut : moi). */
   firstServer?: Side;
+  /** Compte (joueur suivi) auquel appartient ce match. */
+  accountId?: string;
   /** Main de jeu de chaque joueur (par défaut : droitier). */
   myHand?: Hand;
   oppHand?: Hand;

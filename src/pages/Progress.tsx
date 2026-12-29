@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { LineChart } from '../components/LineChart';
+import { goalKey } from '../accounts';
 import { metricsHistory } from '../analysis';
 import type { Goal } from '../analysis';
 import { SHOT_LABELS } from '../types';
 import type { Match, ShotType } from '../types';
 
-const GOAL_KEY = 'badminton-goal';
 const SHOTS = Object.keys(SHOT_LABELS) as ShotType[];
 
-function loadGoal(): Goal | null {
+function loadGoal(accountId: string): Goal | null {
   try {
-    const raw = localStorage.getItem(GOAL_KEY);
+    const raw = localStorage.getItem(goalKey(accountId));
     return raw ? (JSON.parse(raw) as Goal) : null;
   } catch {
     return null;
@@ -20,15 +20,15 @@ function loadGoal(): Goal | null {
 const short = (iso: string) =>
   new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
 
-export function Progress({ matches }: { matches: Match[] }) {
+export function Progress({ matches, accountId, accountName }: { matches: Match[]; accountId: string; accountName: string }) {
   const history = metricsHistory(matches);
   const labels = history.map((m) => short(m.date));
-  const [goal, setGoal] = useState<Goal | null>(loadGoal);
+  const [goal, setGoal] = useState<Goal | null>(() => loadGoal(accountId));
 
   const saveGoal = (g: Goal | null) => {
     setGoal(g);
-    if (g) localStorage.setItem(GOAL_KEY, JSON.stringify(g));
-    else localStorage.removeItem(GOAL_KEY);
+    if (g) localStorage.setItem(goalKey(accountId), JSON.stringify(g));
+    else localStorage.removeItem(goalKey(accountId));
   };
 
   const goalValues = goal ? history.map((m) => m.myErrorsByShot[goal.shot] ?? 0) : [];
@@ -36,7 +36,7 @@ export function Progress({ matches }: { matches: Match[] }) {
 
   return (
     <section>
-      <h2>Progression</h2>
+      <h2>Progression de {accountName}</h2>
       <p className="muted small">
         {history.length} match(s) pris en compte (au moins 10 points saisis chacun).
       </p>

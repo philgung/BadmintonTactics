@@ -154,3 +154,12 @@ h3 { font-size: 1rem; margin: 20px 0 8px; color: var(--muted); text-transform: u
 .court-cols { display: grid; grid-template-columns: repeat(3, 1fr); font-size: .7rem; color: var(--muted); text-align: center; margin-top: 2px; }
 .hands { margin: 12px 0; }
 .hands label { display: block; font-size: .85rem; color: var(--muted); }
+.topbar-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.topbar-head h1 { margin: 0; }
+.account-switch { display: flex; gap: 6px; min-width: 0; }
+.account-switch select { width: auto; max-width: 11rem; padding: 6px 10px; }
+.account-switch .btn { padding: 6px 12px; }
+.account.active { border-color: var(--accent); }
+.account-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.account .row-actions { margin: 4px 0 0; }
+.account .row-actions .link { flex: 0; }

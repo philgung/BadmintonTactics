@@ -1,27 +1,30 @@
 import { useRef, useState } from 'react';
+import type { Account } from '../accounts';
 import { matchesAgainst } from '../analysis';
 import { OpponentCard } from '../components/OpponentCard';
 import { matchResultLabel, newRallyId } from '../scoring';
-import { exportMatches, importMatches } from '../storage';
 import { HAND_LABELS } from '../hand';
 import type { Hand, Match, Side } from '../types';
 
 interface Props {
+  /** Compte actif : le match est saisi pour ce joueur. */
+  account: Account;
   matches: Match[];
   onOpen: (id: string) => void;
   onCreate: (m: Match) => void;
   onDelete: (id: string) => void;
-  onImport: (m: Match[]) => void;
+  /** all = true : export de tous les comptes. */
+  onExport: (all: boolean) => void;
+  onImport: (file: File) => Promise<void>;
 }
 
-export function MatchList({ matches, onOpen, onCreate, onDelete, onImport }: Props) {
-  const [me, setMe] = useState(() => matches[0]?.me ?? 'Moi');
+export function MatchList({ account, matches, onOpen, onCreate, onDelete, onExport, onImport }: Props) {
   const [opponent, setOpponent] = useState('');
   const [discipline, setDiscipline] = useState<Match['discipline']>('simple');
   const [firstServer, setFirstServer] = useState<Side>('me');
   const fileRef = useRef<HTMLInputElement>(null);
   const history = matchesAgainst(matches, opponent);
-  const [myHand, setMyHand] = useState<Hand>(() => matches.find((m) => m.myHand)?.myHand ?? 'right');
+  const [myHand, setMyHand] = useState<Hand>(() => account.hand ?? matches.find((m) => m.myHand)?.myHand ?? 'right');
   const [oppHandPick, setOppHandPick] = useState<Hand | null>(null);
   const rememberedOppHand = [...history].reverse().find((m) => m.oppHand)?.oppHand;
   const oppHand = oppHandPick ?? rememberedOppHand ?? 'right';
@@ -30,7 +33,7 @@ export function MatchList({ matches, onOpen, onCreate, onDelete, onImport }: Pro
     onCreate({
       id: newRallyId(),
       date: new Date().toISOString(),
-      me: me.trim() || 'Moi',
+      me: account.name,
       opponent: opponent.trim() || 'Adversaire',
       discipline,
       firstServer,
@@ -47,10 +50,7 @@ export function MatchList({ matches, onOpen, onCreate, onDelete, onImport }: Pro
     <section>
       <div className="card">
         <h2>Nouveau match</h2>
-        <label>
-          Toi
-          <input value={me} onChange={(e) => setMe(e.target.value)} />
-        </label>
+        <p className="muted small">Match de <strong>{account.name}</strong> (compte actif).</p>
         <label>
           Adversaire
           <input value={opponent} placeholder="Nom de l'adversaire" onChange={(e) => setOpponent(e.target.value)} />
@@ -58,7 +58,7 @@ export function MatchList({ matches, onOpen, onCreate, onDelete, onImport }: Pro
         <OpponentCard name={opponent.trim()} history={history} defaultOpen />
         <div className="goal-row">
           <label>
-            Ta main
+            Main de {account.name}
             <select value={myHand} onChange={(e) => setMyHand(e.target.value as Hand)}>
               <option value="right">{HAND_LABELS.right}</option>
               <option value="left">{HAND_LABELS.left}</option>
@@ -115,9 +115,10 @@ export function MatchList({ matches, onOpen, onCreate, onDelete, onImport }: Pro
       </ul>
 
       <div className="row-actions">
-        <button className="btn ghost" onClick={() => exportMatches(matches)} disabled={!matches.length}>
-          Exporter (JSON)
+        <button className="btn ghost" onClick={() => onExport(false)} disabled={!matches.length}>
+          Exporter ce compte
         </button>
+        <button className="btn ghost" onClick={() => onExport(true)}>Tout exporter</button>
         <button className="btn ghost" onClick={() => fileRef.current?.click()}>Importer</button>
         <input
           ref={fileRef}
@@ -127,11 +128,7 @@ export function MatchList({ matches, onOpen, onCreate, onDelete, onImport }: Pro
           onChange={async (e) => {
             const f = e.target.files?.[0];
             if (!f) return;
-            try {
-              onImport(await importMatches(f));
-            } catch {
-              alert('Fichier invalide');
-            }
+            await onImport(f);
             e.target.value = '';
           }}
         />

@@ -12,7 +12,8 @@ Web app installable sur téléphone (PWA) pour analyser tes matchs de badminton 
 - **Fiche adversaire** : bilan et conseils tirés des matchs précédents contre le même adversaire (même nom), affichés à la création et pendant le match.
 - **Analyse** : points gagnés et perdus, gagnants et fautes par type de coup, cartes de chaleur des zones, conseils tactiques générés à partir des statistiques, notes libres.
 - **Quiz tactique** : situations de jeu en simple et en double, avec l'explication de chaque choix. Les situations sont dans `src/quiz.ts`, tu peux en ajouter.
-- **Données** : stockées sur le téléphone (localStorage). Export et import en JSON depuis l'écran Matchs.
+- **Comptes** : un compte par joueur dont on saisit les matchs (soi-même, un ami, un élève…). Chaque compte a ses matchs, ses adversaires, ses statistiques, sa progression et son objectif. Changement de compte depuis le sélecteur en haut de l'écran ; création, renommage et suppression depuis ⚙. Locaux à l'appareil, sans connexion. Les données d'avant les comptes sont migrées automatiquement dans un premier compte.
+- **Données** : stockées sur le téléphone (localStorage). Export (compte actif ou tout) et import en JSON depuis l'écran Matchs ; l'import fusionne sans rien écraser et accepte l'ancien format.
 - **Hors ligne** : après une première visite, l'app fonctionne sans réseau (service worker).
 
 ## Démarrer en local
