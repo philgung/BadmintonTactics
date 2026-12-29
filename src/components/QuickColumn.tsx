@@ -1,3 +1,5 @@
+import { IconPlus } from './Icons';
+import { OutcomeIcon, ShotIcon } from './ShotIcons';
 import { PRESETS } from '../presets';
 import type { Preset } from '../presets';
 import type { Side } from '../types';
@@ -18,11 +20,16 @@ export function QuickColumn({ side, name, disabled, onPreset, onOther }: Props) 
     <div className={`quick-col ${side}`}>
       {PRESETS.map((p) => (
         <button key={p.label.me} className={`btn quick ${side}`} disabled={disabled} onClick={() => onPreset(p)}>
-          {p.label[side]}
+          <span className="qi">
+            {p.outcome !== 'gagnant' && <OutcomeIcon outcome={p.outcome} size={14} />}
+            <ShotIcon shot={p.shot} size={20} />
+          </span>
+          <span className="ql">{p.label[side]}</span>
         </button>
       ))}
       <button className={`btn quick other ${side}`} disabled={disabled} onClick={onOther}>
-        +1 {name} · autre…
+        <IconPlus size={16} />
+        <span className="ql">{name} · autre…</span>
       </button>
     </div>
   );

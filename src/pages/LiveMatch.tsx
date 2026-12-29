@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { aimHint, HAND_LABELS } from '../hand';
+import { IconList, IconPlus, IconUndo, IconZap } from '../components/Icons';
 import { OpponentCard } from '../components/OpponentCard';
 import { QuickColumn } from '../components/QuickColumn';
 import { RallyDetail } from '../components/RallyDetail';
@@ -27,10 +29,10 @@ interface Props {
 /** score : points seuls ; express : un toucher par point ; detail : point puis détail. */
 type Mode = 'score' | 'express' | 'detail';
 const MODE_KEY = 'badminton-entry-mode';
-const MODES: { value: Mode; label: string }[] = [
-  { value: 'express', label: 'Express' },
-  { value: 'detail', label: 'Détaillé' },
-  { value: 'score', label: 'Score seul' },
+const MODES: { value: Mode; label: string; icon: ReactNode }[] = [
+  { value: 'express', label: 'Express', icon: <IconZap size={16} /> },
+  { value: 'detail', label: 'Détaillé', icon: <IconList size={16} /> },
+  { value: 'score', label: 'Score seul', icon: <IconPlus size={16} /> },
 ];
 
 function loadMode(): Mode {
@@ -117,6 +119,7 @@ export function LiveMatch({
               className={`seg-btn${mode === m.value ? ' on' : ''}`}
               onClick={() => chooseMode(m.value)}
             >
+              {m.icon}
               {m.label}
             </button>
           ))}
@@ -167,11 +170,12 @@ export function LiveMatch({
           />
         ) : (
           <button className="btn big me" disabled={over} onClick={() => entry.addPoint('me', mode === 'detail')}>
-            +1 {match.me}
+            <IconPlus size={22} />
+            <span>1 {match.me}</span>
           </button>
         )}
-        <button className="btn undo" onClick={entry.undo} disabled={!match.rallies.length} aria-label="Annuler le dernier point">
-          ↩
+        <button className="btn undo" onClick={entry.undo} disabled={!match.rallies.length} aria-label="Annuler le dernier point" title="Annuler le dernier point">
+          <IconUndo size={24} />
         </button>
         {mode === 'express' ? (
           <QuickColumn
@@ -183,7 +187,8 @@ export function LiveMatch({
           />
         ) : (
           <button className="btn big opp" disabled={over} onClick={() => entry.addPoint('opp', mode === 'detail')}>
-            +1 {match.opponent}
+            <IconPlus size={22} />
+            <span>1 {match.opponent}</span>
           </button>
         )}
       </div>

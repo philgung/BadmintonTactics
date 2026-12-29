@@ -3,6 +3,7 @@ import { lastHitterFor } from '../stats';
 import { SHOT_LABELS } from '../types';
 import type { Hand, Outcome, Rally, ShotType, Side } from '../types';
 import { Court } from './Court';
+import { OutcomeIcon, ShotIcon } from './ShotIcons';
 
 const SHOTS = Object.keys(SHOT_LABELS) as ShotType[];
 
@@ -43,6 +44,7 @@ export function RallyDetail({ rally, hands, onPatch, onDone }: Props) {
             className={`chip${rally.outcome === o.value ? ' on' : ''}`}
             onClick={() => onPatch({ outcome: o.value, lastHitter: lastHitterFor(rally.winner, o.value) })}
           >
+            <OutcomeIcon outcome={o.value} size={16} />
             {o.label}
           </button>
         ))}
@@ -58,6 +60,7 @@ export function RallyDetail({ rally, hands, onPatch, onDone }: Props) {
                 className={`chip${rally.shot === s ? ' on' : ''}`}
                 onClick={() => onPatch({ shot: s })}
               >
+                <ShotIcon shot={s} size={20} />
                 {SHOT_LABELS[s]}
               </button>
             ))}

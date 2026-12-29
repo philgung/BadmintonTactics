@@ -261,3 +261,14 @@ h3 { font-size: 1rem; margin: 20px 0 8px; color: var(--muted); text-transform: u
 .format { display: flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--muted); margin-top: 8px; }
 .format select { width: auto; padding: 6px 10px; }
 .format input[type='checkbox'] { width: auto; }
+
+/* Icônes de saisie */
+.chip { display: inline-flex; align-items: center; gap: 6px; }
+.btn.quick { display: flex; align-items: center; justify-content: center; gap: 6px; text-overflow: clip; }
+.btn.quick .qi { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.btn.quick .ql { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vf-side .btn.quick { padding: 7px 5px; gap: 4px; }
+.vf-side .btn.quick .ql { white-space: normal; line-height: 1.1; text-align: left; }
+.btn.big { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.btn.undo { display: grid; place-items: center; }
+.seg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
