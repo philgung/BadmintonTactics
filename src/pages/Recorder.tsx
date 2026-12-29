@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { IconArrowLeft, IconSliders } from '../components/Icons';
 import {
   appendChunk,
   createVideo,
@@ -56,6 +57,7 @@ export function Recorder({ title, onDone, onSaved }: RecorderProps) {
   const [error, setError] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [written, setWritten] = useState(0);
+  const [settings, setSettings] = useState(false);
 
   const supported =
     isVideoStorageAvailable() && Boolean(navigator.mediaDevices?.getUserMedia) && typeof MediaRecorder !== 'undefined';
@@ -180,80 +182,121 @@ export function Recorder({ title, onDone, onSaved }: RecorderProps) {
 
   const idle = phase === 'preview';
 
+  const blocked = !supported || !secure;
+  const status =
+    phase === 'recording' ? null : phase === 'saving' ? 'Finalisation…' : phase === 'saved' ? 'Vidéo enregistrée' : 'Prêt à filmer';
+
   return (
-    <section className="recorder">
-      <button className="link" onClick={onDone}>← Retour au match</button>
-      <h2>Filmer un match</h2>
+    <div className="vfull">
+      <video ref={videoRef} className="vp-video" autoPlay muted playsInline />
 
-      {!supported && (
-        <div className="banner bad">Ce navigateur ne permet pas de filmer dans l'application.</div>
-      )}
-      {supported && !secure && (
-        <div className="banner bad">
-          La caméra n'est accessible qu'en HTTPS (ou sur localhost). Ouvre l'application depuis son adresse en https.
-        </div>
-      )}
-      {error && <div className="banner bad">{error}</div>}
-
-      <video ref={videoRef} className="video preview" autoPlay muted playsInline />
-
-      {phase === 'recording' && (
-        <p className="rec">
-          <span className="rec-dot">●</span> {formatTime(elapsed)} · {formatSize(written)} enregistrés
-        </p>
-      )}
-      {phase === 'saving' && <p className="muted center">Enregistrement en cours de finalisation…</p>}
-      {phase === 'saved' && (
-        <div className="banner good">
-          Vidéo enregistrée et liée à ce match ({formatTime(elapsed)}).{' '}
-          <button className="link" onClick={onDone}>Retour au match</button>
-        </div>
-      )}
-
-      <div className="goal-row">
-        <label>
-          Qualité
-          <select value={quality} onChange={(e) => setQuality(e.target.value)} disabled={!idle}>
-            {QUALITIES.map((x) => (
-              <option key={x.id} value={x.id}>{x.label}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Caméra
-          <select value={facing} onChange={(e) => setFacing(e.target.value as Facing)} disabled={!idle}>
-            <option value="environment">Arrière</option>
-            <option value="user">Avant</option>
-          </select>
-        </label>
-      </div>
-      <label className="format">
-        <input
-          type="checkbox"
-          checked={audio}
-          disabled={!idle}
-          onChange={(e) => {
-            setAudio(e.target.checked);
-            localStorage.setItem(AUDIO_KEY, e.target.checked ? '1' : '0');
-          }}
-        />
-        Enregistrer le son (+{audioMbPerMinute().toString().replace('.', ',')} Mo par minute)
-      </label>
-      <p className="muted small">
-        Environ {mbPerMinute(q.bitrate)} Mo par minute sans le son, soit {formatSize(mbPerMinute(q.bitrate) * 45 * 1e6)} pour 45 minutes.
-        Garde l'écran allumé, l'app au premier plan et le téléphone branché pour un long match : l'enregistrement
-        s'interrompt si l'app passe en arrière-plan ou en cas d'appel.
-      </p>
-
-      {phase === 'recording' ? (
-        <button className="btn big stop" onClick={stop}>■ Arrêter</button>
-      ) : phase === 'saved' ? (
-        <button className="btn primary full" onClick={onDone}>Retour au match</button>
-      ) : (
-        <button className="btn big rec-btn" onClick={start} disabled={!supported || !secure || phase === 'saving'}>
-          ● Démarrer l'enregistrement
+      <div className="vf-top rec-top">
+        <button
+          className="vf-btn icon"
+          onClick={onDone}
+          disabled={phase === 'saving'}
+          aria-label="Retour au match"
+          title="Retour au match"
+        >
+          <IconArrowLeft size={20} />
         </button>
+        <div className="rec-status">
+          {phase === 'recording' ? (
+            <>
+              <span className="rec-dot">●</span> {formatTime(elapsed)} · {formatSize(written)}
+            </>
+          ) : (
+            status
+          )}
+        </div>
+        {idle ? (
+          <button className="vf-btn icon" onClick={() => setSettings((v) => !v)} aria-label="Réglages" title="Réglages">
+            <IconSliders size={20} />
+          </button>
+        ) : (
+          <span className="rec-spacer" />
+        )}
+      </div>
+
+      {(blocked || error) && (
+        <div className="rec-msg">
+          {!supported && <div className="banner bad">Ce navigateur ne permet pas de filmer dans l'application.</div>}
+          {supported && !secure && (
+            <div className="banner bad">
+              La caméra n'est accessible qu'en HTTPS (ou sur localhost). Ouvre l'application depuis son adresse en https.
+            </div>
+          )}
+          {error && <div className="banner bad">{error}</div>}
+        </div>
       )}
-    </section>
+
+      {phase === 'saved' && (
+        <div className="rec-msg">
+          <div className="banner good">Vidéo enregistrée et liée à ce match ({formatTime(elapsed)}).</div>
+          <button className="btn primary" onClick={onDone}>Retour au match</button>
+        </div>
+      )}
+
+      {settings && idle && (
+        <div className="vf-detail rec-settings">
+          <div className="detail-head">
+            <strong>Réglages de l'enregistrement</strong>
+            <button className="link" onClick={() => setSettings(false)}>Fermer</button>
+          </div>
+          <div className="goal-row">
+            <label>
+              Qualité
+              <select value={quality} onChange={(e) => setQuality(e.target.value)}>
+                {QUALITIES.map((x) => (
+                  <option key={x.id} value={x.id}>{x.label}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Caméra
+              <select value={facing} onChange={(e) => setFacing(e.target.value as Facing)}>
+                <option value="environment">Arrière</option>
+                <option value="user">Avant</option>
+              </select>
+            </label>
+          </div>
+          <label className="format">
+            <input
+              type="checkbox"
+              checked={audio}
+              onChange={(e) => {
+                setAudio(e.target.checked);
+                localStorage.setItem(AUDIO_KEY, e.target.checked ? '1' : '0');
+              }}
+            />
+            Enregistrer le son (+{audioMbPerMinute().toString().replace('.', ',')} Mo par minute)
+          </label>
+          <p className="muted small">
+            Environ {mbPerMinute(q.bitrate)} Mo par minute sans le son, soit{' '}
+            {formatSize(mbPerMinute(q.bitrate) * 45 * 1e6)} pour 45 minutes. Garde l'écran allumé, l'app au premier plan
+            et le téléphone branché pour un long match : l'enregistrement s'interrompt si l'app passe en arrière-plan
+            ou en cas d'appel.
+          </p>
+        </div>
+      )}
+
+      <div className="rec-actions">
+        {phase === 'recording' ? (
+          <button className="rec-round stop" onClick={stop} aria-label="Arrêter l'enregistrement" title="Arrêter">
+            <span className="sq" />
+          </button>
+        ) : phase === 'saved' ? null : (
+          <button
+            className="rec-round"
+            onClick={start}
+            disabled={blocked || phase === 'saving'}
+            aria-label="Démarrer l'enregistrement"
+            title="Démarrer l'enregistrement"
+          >
+            <span className="dot" />
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
