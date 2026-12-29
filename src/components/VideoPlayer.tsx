@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { clampTime, estimateFps, formatTime, stepTime } from '../videoUtils';
+import { IconBack10, IconForward10, IconFrameNext, IconFramePrev, IconPause, IconPlay } from './Icons';
 
 interface Props {
   src: string;
@@ -127,14 +128,29 @@ export function VideoPlayer({ src, knownDuration, controlsVisible = true, childr
             <span className="small">{formatTime(duration)}</span>
           </div>
           <div className="vp-buttons">
-            <button className="btn" onClick={() => seek(time - 10)} aria-label="Reculer de 10 secondes">−10 s</button>
-            <button className="btn" onClick={() => step(-1)} aria-label="Image précédente">◀ image</button>
-            <button className="btn play" onClick={toggle} aria-label={playing ? 'Pause' : 'Lecture'}>
-              {playing ? '⏸' : '▶'}
+            <button className="btn" onClick={() => seek(time - 10)} aria-label="Reculer de 10 secondes" title="Reculer de 10 secondes">
+              <IconBack10 />
             </button>
-            <button className="btn" onClick={() => step(1)} aria-label="Image suivante">image ▶</button>
-            <button className="btn" onClick={() => seek(time + 10)} aria-label="Avancer de 10 secondes">+10 s</button>
-            <button className="btn" onClick={nextRate} aria-label="Vitesse de lecture">{rate}x</button>
+            <button className="btn" onClick={() => step(-1)} aria-label="Image précédente" title="Image précédente">
+              <IconFramePrev />
+            </button>
+            <button className="btn play" onClick={toggle} aria-label={playing ? 'Pause' : 'Lecture'} title={playing ? 'Pause' : 'Lecture'}>
+              {playing ? <IconPause size={26} /> : <IconPlay size={26} />}
+            </button>
+            <button className="btn" onClick={() => step(1)} aria-label="Image suivante" title="Image suivante">
+              <IconFrameNext />
+            </button>
+            <button className="btn" onClick={() => seek(time + 10)} aria-label="Avancer de 10 secondes" title="Avancer de 10 secondes">
+              <IconForward10 />
+            </button>
+            <button
+              className="btn rate"
+              onClick={nextRate}
+              aria-label={`Vitesse de lecture : ${rate}x`}
+              title="Vitesse de lecture"
+            >
+              {rate}x
+            </button>
           </div>
         </div>
       )}

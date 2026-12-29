@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
+import {
+  IconArrowLeft,
+  IconEye,
+  IconEyeOff,
+  IconFullscreen,
+  IconFullscreenExit,
+  IconTrash,
+  IconUndo,
+} from '../components/Icons';
 import { QuickColumn } from '../components/QuickColumn';
 import { RallyDetail } from '../components/RallyDetail';
 import { Scoreboard } from '../components/Scoreboard';
@@ -153,12 +162,21 @@ function EntryOverlay({ match, onChange, ui, setUi, onBack, onRemove, fullscreen
     <div className="vf-actions">
       {extra}
       {fullscreen.supported && (
-        <button className="vf-btn" onClick={fullscreen.toggle} aria-label="Plein écran">
-          {fullscreen.active ? 'Quitter' : '⛶'}
+        <button
+          className="vf-btn icon"
+          onClick={fullscreen.toggle}
+          aria-label={fullscreen.active ? 'Quitter le plein écran' : 'Plein écran'}
+          title={fullscreen.active ? 'Quitter le plein écran' : 'Plein écran'}
+        >
+          {fullscreen.active ? <IconFullscreenExit size={20} /> : <IconFullscreen size={20} />}
         </button>
       )}
-      <button className="vf-btn" onClick={() => setUi(false)} aria-label="Masquer les boutons">Masquer</button>
-      <button className="vf-btn danger" onClick={onRemove} aria-label="Supprimer la vidéo">Supprimer</button>
+      <button className="vf-btn icon" onClick={() => setUi(false)} aria-label="Masquer les boutons" title="Masquer les boutons">
+        <IconEyeOff size={20} />
+      </button>
+      <button className="vf-btn icon danger" onClick={onRemove} aria-label="Supprimer la vidéo" title="Supprimer la vidéo">
+        <IconTrash size={20} />
+      </button>
     </div>
   );
 
@@ -168,11 +186,19 @@ function EntryOverlay({ match, onChange, ui, setUi, onBack, onRemove, fullscreen
         {ui && (
           <>
             <div className="vf-top">
-              <button className="vf-btn" onClick={onBack}>← Retour</button>
+              <button className="vf-btn icon" onClick={onBack} aria-label="Retour au match" title="Retour au match">
+                <IconArrowLeft size={20} />
+              </button>
               <Scoreboard match={match} score={entry.score} current={entry.current} server={entry.server} />
               {actions(
-                <button className="vf-btn" onClick={entry.undo} disabled={!match.rallies.length} aria-label="Annuler le dernier point">
-                  ↩
+                <button
+                  className="vf-btn icon"
+                  onClick={entry.undo}
+                  disabled={!match.rallies.length}
+                  aria-label="Annuler le dernier point"
+                  title="Annuler le dernier point"
+                >
+                  <IconUndo size={20} />
                 </button>,
               )}
             </div>
@@ -210,7 +236,9 @@ function EntryOverlay({ match, onChange, ui, setUi, onBack, onRemove, fullscreen
         )}
 
         {!ui && (
-          <button className="vf-btn vf-show" onClick={() => setUi(true)}>Afficher les boutons</button>
+          <button className="vf-btn icon vf-show" onClick={() => setUi(true)} aria-label="Afficher les boutons" title="Afficher les boutons">
+            <IconEye size={22} />
+          </button>
         )}
 
         {entry.editing && (
