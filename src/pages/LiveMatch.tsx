@@ -8,6 +8,7 @@ import { RallyDetail } from '../components/RallyDetail';
 import { Scoreboard } from '../components/Scoreboard';
 import { computeScore, DEFAULT_SETS_TO_WIN, INTERVAL_POINTS, isInterval } from '../scoring';
 import { useMatchEntry } from '../useMatchEntry';
+import { LENGTH_ORDER, LENGTH_SHORT } from '../types';
 import type { Match, SetsToWin } from '../types';
 
 interface Props {
@@ -160,6 +161,18 @@ export function LiveMatch({
       )}
 
       <div className={`point-bar ${mode}`}>
+        <div className="len-row">
+          <span>Échange du prochain point :</span>
+          {LENGTH_ORDER.map((l) => (
+            <button
+              key={l}
+              className={`chip small${entry.pendingLength === l ? ' on' : ''}`}
+              onClick={() => entry.setPendingLength(entry.pendingLength === l ? undefined : l)}
+            >
+              {LENGTH_SHORT[l]}
+            </button>
+          ))}
+        </div>
         {mode === 'express' ? (
           <QuickColumn
             side="me"

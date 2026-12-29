@@ -293,3 +293,8 @@ h3 { font-size: 1rem; margin: 20px 0 8px; color: var(--muted); text-transform: u
   /* Paysage : le bouton d'enregistrement passe sur le côté droit, à mi-hauteur. */
   .rec-actions { left: auto; top: 0; bottom: 0; width: 100px; right: max(10px, env(safe-area-inset-right)); }
 }
+
+/* Durée de l'échange */
+.len-row { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
+  font-size: .8rem; color: var(--muted); }
+.chip.small { padding: 4px 10px; font-size: .8rem; }

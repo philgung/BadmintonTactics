@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { LineChart } from '../components/LineChart';
 import { goalKey } from '../accounts';
 import { metricsHistory } from '../analysis';
+import { byDiscipline, byFormat, byOppHand, contextBreakdown } from '../deepstats';
+import type { ContextRow } from '../deepstats';
 import type { Goal } from '../analysis';
 import { SHOT_LABELS } from '../types';
 import type { Match, ShotType } from '../types';
@@ -85,6 +87,11 @@ export function Progress({ matches, accountId, accountName }: { matches: Match[]
       <Chart title="Fautes directes pour 100 points" values={history.map((m) => m.unforcedPer100)} labels={labels} />
       <Chart title="Coups gagnants pour 100 points" values={history.map((m) => m.winnersPer100)} labels={labels} />
       <Chart title="Points gagnés quand je sers (%)" values={history.map((m) => m.serveWinRate)} labels={labels} unit="%" />
+
+      <h3>Selon le contexte</h3>
+      <ContextTable title="Format" rows={contextBreakdown(matches, byFormat)} />
+      <ContextTable title="Main de l'adversaire" rows={contextBreakdown(matches, byOppHand)} />
+      <ContextTable title="Discipline" rows={contextBreakdown(matches, byDiscipline)} />
     </section>
   );
 }
@@ -94,6 +101,38 @@ function Chart(props: { title: string; values: (number | null)[]; labels: string
     <div className="card">
       <h3>{props.title}</h3>
       <LineChart values={props.values} labels={props.labels} unit={props.unit} />
+    </div>
+  );
+}
+
+/** Cumul par contexte ; masqué tant qu'il n'y a pas au moins deux groupes à comparer. */
+function ContextTable({ title, rows }: { title: string; rows: ContextRow[] }) {
+  if (rows.length < 2) return null;
+  return (
+    <div className="card">
+      <h3>{title}</h3>
+      <table className="table">
+        <thead>
+          <tr>
+            <th></th>
+            <th>Matchs</th>
+            <th>Points gagnés</th>
+            <th>Gagnants /100</th>
+            <th>Fautes dir. /100</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.label}>
+              <td>{r.label}</td>
+              <td>{r.matches}</td>
+              <td>{r.winRate} %</td>
+              <td>{r.winnersPer100}</td>
+              <td>{r.unforcedPer100}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

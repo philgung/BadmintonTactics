@@ -1,9 +1,21 @@
 import { average, findRuns, matchMetrics, pct, pressureStats, previousMatches, serviceStats } from '../analysis';
 import { Court } from '../components/Court';
+import {
+  decisivePoints,
+  deepInsights,
+  leadSwings,
+  lengthStats,
+  pointOrigins,
+  reactions,
+  setMargins,
+  setPhases,
+  shotReliability,
+  SWING_POINTS,
+} from '../deepstats';
 import { colLabels, HAND_LABELS, sideBreakdown } from '../hand';
 import { computeScore } from '../scoring';
 import { computeInsights, computeStats } from '../stats';
-import { SHOT_LABELS } from '../types';
+import { LENGTH_LABELS, SHOT_LABELS } from '../types';
 import type { Hand, Match, ShotType } from '../types';
 
 interface Props {
@@ -18,7 +30,26 @@ export function MatchStats({ match, allMatches, onChange, onBack }: Props) {
   const score = computeScore(match.rallies, match.setsToWin);
   const stats = computeStats(match.rallies);
   const hands = { me: match.myHand ?? 'right', opp: match.oppHand ?? 'right' } as const;
-  const insights = computeInsights(stats, hands);
+  const setsToWin = match.setsToWin ?? 2;
+  const allInsights = [...computeInsights(stats, hands), ...deepInsights(match.rallies, setsToWin)];
+  const reliability = (() => {
+    const me = shotReliability(stats.me);
+    const opp = shotReliability(stats.opp);
+    const shotsList = [...new Set([...me, ...opp].map((r) => r.shot))];
+    return shotsList.map((shot) => ({ shot, me: me.find((r) => r.shot === shot), opp: opp.find((r) => r.shot === shot) }));
+  })();
+  const origins = pointOrigins(match.rallies);
+  const decisive = decisivePoints(match.rallies, setsToWin);
+  const phases = setPhases(match.rallies);
+  const react = reactions(match.rallies);
+  const swings = leadSwings(match.rallies);
+  const margins = setMargins(match.rallies);
+  const lengths = lengthStats(match.rallies);
+  const reliabilityText = (r?: { rate: number; winners: number; errors: number }) =>
+    r ? `${r.rate} % (${r.winners}/${r.winners + r.errors})` : '—';
+  const share = (n: number, total: number) => (total ? ` (${Math.round((100 * n) / total)} %)` : '');
+  const originTotal = (o: { winners: number; forced: number; unforced: number; unknown: number }) =>
+    o.winners + o.forced + o.unforced + o.unknown;
   const breakdown = [
     { label: 'Mes gagnants', v: sideBreakdown(stats.me.winnerZones, hands.me) },
     { label: 'Mes fautes', v: sideBreakdown(stats.me.errorZones, hands.me) },
@@ -152,10 +183,153 @@ export function MatchStats({ match, allMatches, onChange, onBack }: Props) {
 
       <h3>Conseils tactiques</h3>
       <ul className="insights">
-        {insights.map((i, k) => (
+        {allInsights.map((i, k) => (
           <li key={k} className={`insight ${i.tone}`}>{i.text}</li>
         ))}
       </ul>
+
+      <h3>Origine des points</h3>
+      <table className="table">
+        <thead>
+          <tr><th></th><th>Mes points gagnés</th><th>Mes points perdus</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Coups gagnants</td>
+            <td>{origins.won.winners}{share(origins.won.winners, originTotal(origins.won))}</td>
+            <td>{origins.lost.winners}{share(origins.lost.winners, originTotal(origins.lost))}</td>
+          </tr>
+          <tr>
+            <td>Fautes provoquées</td>
+            <td>{origins.won.forced}{share(origins.won.forced, originTotal(origins.won))}</td>
+            <td>{origins.lost.forced}{share(origins.lost.forced, originTotal(origins.lost))}</td>
+          </tr>
+          <tr>
+            <td>Fautes directes</td>
+            <td>{origins.won.unforced}{share(origins.won.unforced, originTotal(origins.won))}</td>
+            <td>{origins.lost.unforced}{share(origins.lost.unforced, originTotal(origins.lost))}</td>
+          </tr>
+          <tr>
+            <td>Non détaillés</td>
+            <td>{origins.won.unknown}</td>
+            <td>{origins.lost.unknown}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="muted small">
+        Pour les points gagnés : coups gagnants et fautes de l'adversaire. Pour les points perdus : coups gagnants de
+        l'adversaire et tes propres fautes.
+      </p>
+
+      <h3>Balles de set et de match</h3>
+      {decisive.mySetPoints.played + decisive.oppSetPoints.played === 0 ? (
+        <p className="muted small">Aucune balle de set dans ce match.</p>
+      ) : (
+        <table className="table">
+          <thead>
+            <tr><th></th><th>Jouées</th><th>Résultat</th></tr>
+          </thead>
+          <tbody>
+            {decisive.mySetPoints.played > 0 && (
+              <tr><td>Mes balles de set</td><td>{decisive.mySetPoints.played}</td><td>{rateText(decisive.mySetPoints)} converties</td></tr>
+            )}
+            {decisive.oppSetPoints.played > 0 && (
+              <tr><td>Balles de set adverses</td><td>{decisive.oppSetPoints.played}</td><td>{rateText(decisive.oppSetPoints)} sauvées</td></tr>
+            )}
+            {decisive.myMatchPoints.played > 0 && (
+              <tr><td>Mes balles de match</td><td>{decisive.myMatchPoints.played}</td><td>{rateText(decisive.myMatchPoints)} converties</td></tr>
+            )}
+            {decisive.oppMatchPoints.played > 0 && (
+              <tr><td>Balles de match adverses</td><td>{decisive.oppMatchPoints.played}</td><td>{rateText(decisive.oppMatchPoints)} sauvées</td></tr>
+            )}
+          </tbody>
+        </table>
+      )}
+
+      <h3>Dynamique du set</h3>
+      <table className="table">
+        <thead>
+          <tr><th>Points gagnés…</th><th>Résultat</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>au début du set (5 premiers points)</td><td>{rateText(phases.start)}</td></tr>
+          <tr><td>au milieu du set</td><td>{rateText(phases.middle)}</td></tr>
+          <tr><td>en fin de set (dès 11 points)</td><td>{rateText(phases.end)}</td></tr>
+          <tr><td>après un point gagné</td><td>{rateText(react.afterWin)}</td></tr>
+          <tr><td>après un point perdu</td><td>{rateText(react.afterLoss)}</td></tr>
+          <tr><td>après deux points perdus</td><td>{rateText(react.afterTwoLosses)}</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Remontées et écarts</h3>
+      <div className="card">
+        {margins.sets === 0 ? (
+          <p className="muted small">Aucun set terminé pour l'instant.</p>
+        ) : (
+          <>
+            <p>
+              Sets gagnés après avoir été mené de {SWING_POINTS} points ou plus : <strong>{swings.comebacks}</strong>.
+              Sets perdus après avoir mené de {SWING_POINTS} points ou plus : <strong>{swings.lostLeads}</strong>.
+            </p>
+            <p>
+              Écart moyen : <strong>{margins.avgWon ?? '—'}</strong> points dans tes sets gagnés,{' '}
+              <strong>{margins.avgLost ?? '—'}</strong> dans tes sets perdus.
+            </p>
+            <p>
+              Sets serrés (2 points d'écart au plus) : <strong>{margins.close.won}</strong> gagné(s) sur{' '}
+              <strong>{margins.close.played}</strong>.
+            </p>
+          </>
+        )}
+      </div>
+
+      <h3>Durée de l'échange</h3>
+      {lengths.recorded === 0 ? (
+        <p className="muted small">
+          Renseigne la durée des échanges (court, moyen, long) en saisissant les points pour voir où tu gagnes tes points.
+        </p>
+      ) : (
+        <>
+          <table className="table">
+            <thead>
+              <tr><th>Échange</th><th>Points</th><th>Gagnés par toi</th></tr>
+            </thead>
+            <tbody>
+              {lengths.rows.map((row) => (
+                <tr key={row.length}>
+                  <td>{LENGTH_LABELS[row.length]}</td>
+                  <td>{row.rate.played}</td>
+                  <td>{rateText(row.rate)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted small">{lengths.recorded} point(s) renseigné(s) sur {stats.total}.</p>
+        </>
+      )}
+
+      {reliability.length > 0 && (
+        <>
+          <h3>Réussite par coup</h3>
+          <table className="table">
+            <thead>
+              <tr><th>Coup</th><th>Toi</th><th>Adversaire</th></tr>
+            </thead>
+            <tbody>
+              {reliability.map((r) => (
+                <tr key={r.shot}>
+                  <td>{SHOT_LABELS[r.shot]}</td>
+                  <td>{reliabilityText(r.me)}</td>
+                  <td>{reliabilityText(r.opp)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted small">
+            Gagnants ÷ (gagnants + fautes) sur les points terminés par ce coup, pour les coups vus au moins 2 fois.
+          </p>
+        </>
+      )}
 
       {shotRows.length > 0 && (
         <>

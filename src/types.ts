@@ -18,6 +18,16 @@ export type ShotType =
   | 'contre-amorti'
   | 'defense';
 
+/** Durée de l'échange : court (1 à 4 coups), moyen (5 à 9), long (10 et plus). */
+export type RallyLength = 'court' | 'moyen' | 'long';
+export const LENGTH_ORDER: RallyLength[] = ['court', 'moyen', 'long'];
+export const LENGTH_LABELS: Record<RallyLength, string> = {
+  court: 'Court (1-4 coups)',
+  moyen: 'Moyen (5-9)',
+  long: 'Long (10+)',
+};
+export const LENGTH_SHORT: Record<RallyLength, string> = { court: 'Court', moyen: 'Moyen', long: 'Long' };
+
 /** Comment le point s'est terminé, du point de vue de celui qui a joué le dernier coup. */
 export type Outcome = 'gagnant' | 'faute-provoquee' | 'faute-directe';
 
@@ -37,6 +47,8 @@ export interface Rally {
   shot?: ShotType;
   /** Zone du terrain du dernier frappeur, d'où part le dernier coup. */
   zone?: Zone;
+  /** Durée de l'échange (facultatif). */
+  length?: RallyLength;
   note?: string;
   at: number;
 }

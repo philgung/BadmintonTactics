@@ -1,6 +1,6 @@
 import { colLabels } from '../hand';
 import { lastHitterFor } from '../stats';
-import { SHOT_LABELS } from '../types';
+import { LENGTH_LABELS, LENGTH_ORDER, SHOT_LABELS } from '../types';
 import type { Hand, Outcome, Rally, ShotType, Side } from '../types';
 import { Court } from './Court';
 import { OutcomeIcon, ShotIcon } from './ShotIcons';
@@ -46,6 +46,19 @@ export function RallyDetail({ rally, hands, onPatch, onDone }: Props) {
           >
             <OutcomeIcon outcome={o.value} size={16} />
             {o.label}
+          </button>
+        ))}
+      </div>
+
+      <p className="label">Durée de l'échange (facultatif)</p>
+      <div className="chips">
+        {LENGTH_ORDER.map((l) => (
+          <button
+            key={l}
+            className={`chip${rally.length === l ? ' on' : ''}`}
+            onClick={() => onPatch({ length: rally.length === l ? undefined : l })}
+          >
+            {LENGTH_LABELS[l]}
           </button>
         ))}
       </div>
