@@ -63,7 +63,7 @@ export const SHOT_LABELS: Record<ShotType, string> = {
   smash: 'Smash',
   filet: 'Filet',
   lob: 'Lob',
-  pousse: 'Poussette',
+  pousse: 'Push',
   drive: 'Drive',
   'contre-amorti': 'Contre-amorti',
   defense: 'Défense / relance',
