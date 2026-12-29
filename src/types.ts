@@ -1,5 +1,8 @@
 export type Side = 'me' | 'opp';
 
+/** Nombre de sets à gagner pour remporter le match : 2 en match officiel, 1 à l'entraînement. */
+export type SetsToWin = 1 | 2;
+
 /** Main de jeu. */
 export type Hand = 'right' | 'left';
 
@@ -46,6 +49,8 @@ export interface Match {
   discipline: 'simple' | 'double' | 'mixte';
   /** Qui sert en premier au début du match (par défaut : moi). */
   firstServer?: Side;
+  /** Format du match (par défaut : 2 sets gagnants). */
+  setsToWin?: SetsToWin;
   /** Compte (joueur suivi) auquel appartient ce match. */
   accountId?: string;
   /** Vidéo de ce match, stockée sur l'appareil (jamais exportée). Supprimée avec le match. */

@@ -11,6 +11,7 @@ interface Props {
 
 /** Noms, sets, points du set en cours et service. */
 export function Scoreboard({ match, score, current, server }: Props) {
+  const single = match.setsToWin === 1;
   return (
     <div className="scoreboard">
       <div className="player">
@@ -18,16 +19,16 @@ export function Scoreboard({ match, score, current, server }: Props) {
           {server === 'me' && <span className="serve" title="Au service">● </span>}
           {match.me}
         </span>
-        <span className="sets">{score.setsWon.me}</span>
+        {!single && <span className="sets">{score.setsWon.me}</span>}
         <span className="points">{current.me}</span>
       </div>
-      <div className="set-label">Set {score.currentSet}</div>
+      <div className="set-label">{single ? 'Set unique' : `Set ${score.currentSet}`}</div>
       <div className="player">
         <span className="name">
           {server === 'opp' && <span className="serve" title="Au service">● </span>}
           {match.opponent}
         </span>
-        <span className="sets">{score.setsWon.opp}</span>
+        {!single && <span className="sets">{score.setsWon.opp}</span>}
         <span className="points">{current.opp}</span>
       </div>
     </div>

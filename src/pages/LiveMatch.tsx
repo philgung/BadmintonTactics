@@ -4,9 +4,9 @@ import { OpponentCard } from '../components/OpponentCard';
 import { QuickColumn } from '../components/QuickColumn';
 import { RallyDetail } from '../components/RallyDetail';
 import { Scoreboard } from '../components/Scoreboard';
-import { INTERVAL_POINTS, isInterval } from '../scoring';
+import { computeScore, DEFAULT_SETS_TO_WIN, INTERVAL_POINTS, isInterval } from '../scoring';
 import { useMatchEntry } from '../useMatchEntry';
-import type { Match } from '../types';
+import type { Match, SetsToWin } from '../types';
 
 interface Props {
   match: Match;
@@ -54,6 +54,17 @@ export function LiveMatch({
   const [mode, setMode] = useState<Mode>(loadMode);
   const hands = { me: match.myHand ?? 'right', opp: match.oppHand ?? 'right' } as const;
 
+  const setsToWin = match.setsToWin ?? DEFAULT_SETS_TO_WIN;
+  // Passer à 1 set n'est possible que si aucun point n'a été joué au-delà du premier set.
+  const canSwitchToOneSet = match.rallies.every((r) => r.set === 1);
+  const chooseFormat = (value: SetsToWin) => {
+    onChange({
+      ...match,
+      setsToWin: value,
+      finished: Boolean(computeScore(match.rallies, value).winner),
+    });
+  };
+
   const chooseMode = (m: Mode) => {
     setMode(m);
     localStorage.setItem(MODE_KEY, m);
@@ -89,6 +100,14 @@ export function LiveMatch({
           <button className="link" onClick={onShowStats}>Voir l'analyse</button>
         </div>
       )}
+
+      <label className="format">
+        Format
+        <select value={setsToWin} onChange={(e) => chooseFormat(Number(e.target.value) as SetsToWin)}>
+          <option value={2}>2 sets gagnants</option>
+          <option value={1} disabled={setsToWin === 2 && !canSwitchToOneSet}>1 set (entraînement)</option>
+        </select>
+      </label>
 
       <div className="row-actions">
         <div className="seg" role="group" aria-label="Mode de saisie">

@@ -8,7 +8,7 @@ import type { Match, Rally, Side } from './types';
 /** Logique de saisie des points, partagée par le direct et la saisie sur vidéo. */
 export function useMatchEntry(match: Match, onChange: (m: Match) => void) {
   const [editingId, setEditingId] = useState<string | null>(null);
-  const score = computeScore(match.rallies);
+  const score = computeScore(match.rallies, match.setsToWin);
   const current = score.sets[score.sets.length - 1];
   const over = Boolean(score.winner);
   const server = over ? undefined : nextServer(match.rallies, match.firstServer);
@@ -25,7 +25,7 @@ export function useMatchEntry(match: Match, onChange: (m: Match) => void) {
   const push = (rally: Rally, open: boolean) => {
     if (over) return;
     const rallies = [...match.rallies, rally];
-    const finished = Boolean(computeScore(rallies).winner);
+    const finished = Boolean(computeScore(rallies, match.setsToWin).winner);
     onChange({ ...match, rallies, finished });
     setEditingId(open && !finished ? rally.id : null);
     navigator.vibrate?.(15);

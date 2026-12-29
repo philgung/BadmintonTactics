@@ -250,3 +250,6 @@ h3 { font-size: 1rem; margin: 20px 0 8px; color: var(--muted); text-transform: u
   .vp-buttons .btn { padding: 7px 10px; }
   .vf-detail { left: 50%; right: auto; transform: translateX(-50%); width: min(560px, 70vw); max-height: 88dvh; }
 }
+
+.format { display: flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--muted); margin-top: 8px; }
+.format select { width: auto; padding: 6px 10px; }

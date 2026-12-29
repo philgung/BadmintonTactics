@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PRESETS, rallyFromPreset } from './presets';
-import { computeScore, setWinner } from './scoring';
+import { computeScore, matchResultLabel, setWinner } from './scoring';
 import { computeInsights, computeStats, lastHitterFor } from './stats';
-import type { Rally, Side } from './types';
+import type { Match, Rally, Side } from './types';
 
 const rally = (winner: Side, extra: Partial<Rally> = {}): Rally => ({
   id: Math.random().toString(36),
@@ -33,6 +33,42 @@ describe('scoring', () => {
     expect(s.setsWon).toEqual({ me: 2, opp: 1 });
     expect(s.winner).toBe('me');
     expect(s.sets.map((x) => `${x.me}-${x.opp}`)).toEqual(['15-0', '0-15', '15-0']);
+  });
+});
+
+describe('format du match', () => {
+  const set = (winner: Side, n = 15) => Array.from({ length: n }, () => rally(winner));
+
+  it('par défaut, il faut gagner 2 sets', () => {
+    const one = computeScore(set('me'));
+    expect(one.winner).toBeUndefined();
+    expect(one.setsWon).toEqual({ me: 1, opp: 0 });
+    expect(one.currentSet).toBe(2);
+  });
+
+  it('à 1 set, le match se termine dès la fin du premier set', () => {
+    const s = computeScore(set('me'), 1);
+    expect(s.winner).toBe('me');
+    expect(s.setsWon).toEqual({ me: 1, opp: 0 });
+    // les points saisis après la fin sont ignorés
+    expect(computeScore([...set('opp'), ...set('me')], 1).winner).toBe('opp');
+    // pas de vainqueur tant que le set n'est pas fini (15 points, 2 d'écart)
+    expect(computeScore([...set('me', 14), ...set('opp', 14)], 1).winner).toBeUndefined();
+  });
+
+  it('affiche le résultat selon le format', () => {
+    const match = (setsToWin?: 1 | 2): Match => ({
+      id: 'm',
+      date: '2026-01-01',
+      me: 'Moi',
+      opponent: 'Paul',
+      discipline: 'simple',
+      rallies: [...set('me'), ...set('opp')],
+      finished: false,
+      setsToWin,
+    });
+    expect(matchResultLabel(match(1))).toBe('15-0');
+    expect(matchResultLabel(match(2))).toBe('15-0 / 0-15');
   });
 });
 

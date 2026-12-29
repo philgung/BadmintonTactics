@@ -179,7 +179,7 @@ export function summarizeOpponent(list: Match[]): OpponentSummary {
   let wins = 0;
   let losses = 0;
   for (const m of list) {
-    const w = computeScore(m.rallies).winner;
+    const w = computeScore(m.rallies, m.setsToWin).winner;
     if (w === 'me') wins += 1;
     else if (w === 'opp') losses += 1;
   }

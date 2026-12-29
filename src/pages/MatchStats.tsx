@@ -15,7 +15,7 @@ interface Props {
 }
 
 export function MatchStats({ match, allMatches, onChange, onBack }: Props) {
-  const score = computeScore(match.rallies);
+  const score = computeScore(match.rallies, match.setsToWin);
   const stats = computeStats(match.rallies);
   const hands = { me: match.myHand ?? 'right', opp: match.oppHand ?? 'right' } as const;
   const insights = computeInsights(stats, hands);

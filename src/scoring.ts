@@ -18,6 +18,8 @@ export const SET_POINTS = 15;
 export const SET_CAP = 21;
 /** Pause quand un joueur atteint la moitié du set (8 points). */
 export const INTERVAL_POINTS = 8;
+/** Sets à gagner par défaut pour remporter le match. */
+export const DEFAULT_SETS_TO_WIN = 2;
 
 export function setWinner(me: number, opp: number): Side | undefined {
   if (me >= SET_CAP) return 'me';
@@ -27,7 +29,8 @@ export function setWinner(me: number, opp: number): Side | undefined {
   return undefined;
 }
 
-export function computeScore(rallies: Rally[]): MatchScore {
+/** `setsToWin` : sets à gagner pour remporter le match (2 par défaut, 1 à l'entraînement). */
+export function computeScore(rallies: Rally[], setsToWin: number = DEFAULT_SETS_TO_WIN): MatchScore {
   const sets: SetScore[] = [{ me: 0, opp: 0 }];
   const setsWon = { me: 0, opp: 0 };
   let winner: Side | undefined;
@@ -40,7 +43,7 @@ export function computeScore(rallies: Rally[]): MatchScore {
     if (w) {
       s.winner = w;
       setsWon[w] += 1;
-      if (setsWon[w] === 2) winner = w;
+      if (setsWon[w] >= setsToWin) winner = w;
       else sets.push({ me: 0, opp: 0 });
     }
   }
@@ -58,7 +61,7 @@ export function newRallyId(): string {
 }
 
 export function matchResultLabel(m: Match): string {
-  const s = computeScore(m.rallies);
+  const s = computeScore(m.rallies, m.setsToWin);
   const sets = s.sets.filter((x) => x.me + x.opp > 0).map((x) => `${x.me}-${x.opp}`).join(' / ');
   return sets || '0-0';
 }

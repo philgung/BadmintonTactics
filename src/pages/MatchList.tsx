@@ -4,7 +4,7 @@ import { matchesAgainst } from '../analysis';
 import { OpponentCard } from '../components/OpponentCard';
 import { matchResultLabel, newRallyId } from '../scoring';
 import { HAND_LABELS } from '../hand';
-import type { Hand, Match, Side } from '../types';
+import type { Hand, Match, SetsToWin, Side } from '../types';
 
 interface Props {
   /** Compte actif : le match est saisi pour ce joueur. */
@@ -22,6 +22,7 @@ export function MatchList({ account, matches, onOpen, onCreate, onDelete, onExpo
   const [opponent, setOpponent] = useState('');
   const [discipline, setDiscipline] = useState<Match['discipline']>('simple');
   const [firstServer, setFirstServer] = useState<Side>('me');
+  const [setsToWin, setSetsToWin] = useState<SetsToWin>(2);
   const fileRef = useRef<HTMLInputElement>(null);
   const history = matchesAgainst(matches, opponent);
   // Ma main vient du compte : elle se règle une fois pour toutes dans « Comptes ».
@@ -41,6 +42,7 @@ export function MatchList({ account, matches, onOpen, onCreate, onDelete, onExpo
       opponent: opponent.trim() || 'Adversaire',
       discipline,
       firstServer,
+      setsToWin,
       myHand,
       oppHand,
       rallies: [],
@@ -93,6 +95,13 @@ export function MatchList({ account, matches, onOpen, onCreate, onDelete, onExpo
           </select>
         </label>
         <label>
+          Format
+          <select value={setsToWin} onChange={(e) => setSetsToWin(Number(e.target.value) as SetsToWin)}>
+            <option value={2}>2 sets gagnants (match)</option>
+            <option value={1}>1 set (entraînement)</option>
+          </select>
+        </label>
+        <label>
           Discipline
           <select value={discipline} onChange={(e) => setDiscipline(e.target.value as Match['discipline'])}>
             <option value="simple">Simple</option>
@@ -112,6 +121,7 @@ export function MatchList({ account, matches, onOpen, onCreate, onDelete, onExpo
               <strong>vs {m.opponent}</strong>
               <span className="muted small">
                 {new Date(m.date).toLocaleDateString('fr-FR')} · {m.discipline} · {matchResultLabel(m)}
+                {m.setsToWin === 1 ? ' · 1 set' : ''}
                 {m.finished ? '' : ' · en cours'}
               </span>
             </button>
