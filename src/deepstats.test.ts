@@ -55,19 +55,19 @@ describe('origine des points', () => {
   });
 });
 
-describe('balles de set et de match', () => {
-  it('14-0 puis un point perdu puis gagné : une balle de set convertie en deux essais', () => {
+describe('volants de set et de match', () => {
+  it('14-0 puis un point perdu puis gagné : un volant de set converti en deux essais', () => {
     const d = decisivePoints(seq('M'.repeat(14) + 'O' + 'M'));
     expect(d.mySetPoints).toEqual({ played: 2, won: 1 });
     expect(d.myMatchPoints).toEqual({ played: 0, won: 0 });
   });
 
-  it('à 1 set gagnant, une balle de set est aussi une balle de match', () => {
+  it('à 1 set gagnant, un volant de set est aussi un volant de match', () => {
     const d = decisivePoints(seq('M'.repeat(14) + 'M'), 1);
     expect(d.myMatchPoints).toEqual({ played: 1, won: 1 });
   });
 
-  it('balles de set adverses sauvées', () => {
+  it('volants de set adverses sauvés', () => {
     const d = decisivePoints(seq('O'.repeat(14) + 'M' + 'O'));
     expect(d.oppSetPoints).toEqual({ played: 2, won: 1 });
   });

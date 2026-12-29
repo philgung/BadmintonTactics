@@ -221,9 +221,9 @@ export function MatchStats({ match, allMatches, onChange, onBack }: Props) {
         l'adversaire et tes propres fautes.
       </p>
 
-      <h3>Balles de set et de match</h3>
+      <h3>Volants de set et de match</h3>
       {decisive.mySetPoints.played + decisive.oppSetPoints.played === 0 ? (
-        <p className="muted small">Aucune balle de set dans ce match.</p>
+        <p className="muted small">Aucun volant de set dans ce match.</p>
       ) : (
         <table className="table">
           <thead>
@@ -231,16 +231,16 @@ export function MatchStats({ match, allMatches, onChange, onBack }: Props) {
           </thead>
           <tbody>
             {decisive.mySetPoints.played > 0 && (
-              <tr><td>Mes balles de set</td><td>{decisive.mySetPoints.played}</td><td>{rateText(decisive.mySetPoints)} converties</td></tr>
+              <tr><td>Mes volants de set</td><td>{decisive.mySetPoints.played}</td><td>{rateText(decisive.mySetPoints)} convertis</td></tr>
             )}
             {decisive.oppSetPoints.played > 0 && (
-              <tr><td>Balles de set adverses</td><td>{decisive.oppSetPoints.played}</td><td>{rateText(decisive.oppSetPoints)} sauvées</td></tr>
+              <tr><td>Volants de set adverses</td><td>{decisive.oppSetPoints.played}</td><td>{rateText(decisive.oppSetPoints)} sauvés</td></tr>
             )}
             {decisive.myMatchPoints.played > 0 && (
-              <tr><td>Mes balles de match</td><td>{decisive.myMatchPoints.played}</td><td>{rateText(decisive.myMatchPoints)} converties</td></tr>
+              <tr><td>Mes volants de match</td><td>{decisive.myMatchPoints.played}</td><td>{rateText(decisive.myMatchPoints)} convertis</td></tr>
             )}
             {decisive.oppMatchPoints.played > 0 && (
-              <tr><td>Balles de match adverses</td><td>{decisive.oppMatchPoints.played}</td><td>{rateText(decisive.oppMatchPoints)} sauvées</td></tr>
+              <tr><td>Volants de match adverses</td><td>{decisive.oppMatchPoints.played}</td><td>{rateText(decisive.oppMatchPoints)} sauvés</td></tr>
             )}
           </tbody>
         </table>

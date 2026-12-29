@@ -60,18 +60,18 @@ export function pointOrigins(rallies: Rally[]): { won: Origins; lost: Origins } 
   return { won, lost };
 }
 
-/* ---------- 3. Balles de set et de match ---------- */
+/* ---------- 3. Volants de set et de match ---------- */
 
 export interface Decisive {
-  /** mes balles de set : jouées / converties */
+  /** mes volants de set : joués / convertis */
   mySetPoints: Rate;
-  /** balles de set adverses : jouées / sauvées par moi */
+  /** volants de set adverses : joués / sauvés par moi */
   oppSetPoints: Rate;
   myMatchPoints: Rate;
   oppMatchPoints: Rate;
 }
 
-/** Une balle de set (ou de match) est un point qui, gagné, termine le set (ou le match). */
+/** Un volant de set (ou de match) est un point qui, gagné, termine le set (ou le match). */
 export function decisivePoints(rallies: Rally[], setsToWin: number = DEFAULT_SETS_TO_WIN): Decisive {
   const out: Decisive = { mySetPoints: rate(), oppSetPoints: rate(), myMatchPoints: rate(), oppMatchPoints: rate() };
   const sets = { me: 0, opp: 0 };
@@ -324,12 +324,12 @@ export function deepInsights(rallies: Rally[], setsToWin: number = DEFAULT_SETS_
   if (d.mySetPoints.played >= 2 && conv !== null && conv < 50) {
     out.push({
       tone: 'warn',
-      text: `Tu n'as converti que ${d.mySetPoints.won} balle(s) de set sur ${d.mySetPoints.played}. Au moment de conclure, garde ton jeu habituel au lieu de forcer ou de te crisper.`,
+      text: `Tu n'as converti que ${d.mySetPoints.won} volant(s) de set sur ${d.mySetPoints.played}. Au moment de conclure, garde ton jeu habituel au lieu de forcer ou de te crisper.`,
     });
   } else if (d.mySetPoints.played >= 2 && conv !== null && conv >= 75) {
     out.push({
       tone: 'good',
-      text: `Tu conclus bien : ${d.mySetPoints.won} balle(s) de set convertie(s) sur ${d.mySetPoints.played}.`,
+      text: `Tu conclus bien : ${d.mySetPoints.won} volant(s) de set converti(s) sur ${d.mySetPoints.played}.`,
     });
   }
 
