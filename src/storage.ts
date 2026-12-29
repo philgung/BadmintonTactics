@@ -41,15 +41,29 @@ export function saveStore(store: Store): void {
 }
 
 /** Télécharge un compte (et ses matchs), ou tout si `accountId` est absent. */
-export function exportData(store: Store, accountId?: string): void {
+export async function exportData(store: Store, accountId?: string): Promise<void> {
   const file = buildExport(store, accountId);
   const label = accountId ? (file.accounts[0]?.name ?? 'compte') : 'tout';
   const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'compte';
-  const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
+  const json = JSON.stringify(file, null, 2);
+  const fileName = `badminton-${slug}-${new Date().toISOString().slice(0, 10)}.json`;
+
+  // Sur mobile : feuille de partage (enregistrer dans Fichiers, Drive, envoyer par mail…).
+  const shareable = new File([json], fileName, { type: 'application/json' });
+  const touch = window.matchMedia?.('(pointer: coarse)').matches;
+  if (touch && navigator.canShare?.({ files: [shareable] })) {
+    try {
+      await navigator.share({ files: [shareable], title: 'Sauvegarde Badminton Tactique' });
+      return;
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return; // l'utilisateur a annulé
+    }
+  }
+
+  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = `badminton-${slug}-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = fileName;
   a.click();
   URL.revokeObjectURL(url);
 }

@@ -1,18 +1,20 @@
 import { useState } from 'react';
-import { nextServer } from '../analysis';
 import { aimHint, HAND_LABELS } from '../hand';
 import { OpponentCard } from '../components/OpponentCard';
+import { QuickColumn } from '../components/QuickColumn';
 import { RallyDetail } from '../components/RallyDetail';
-import { PRESETS, rallyFromPreset } from '../presets';
-import type { Preset } from '../presets';
-import { computeScore, INTERVAL_POINTS, isInterval, newRallyId } from '../scoring';
-import type { Match, Rally, Side } from '../types';
+import { Scoreboard } from '../components/Scoreboard';
+import { INTERVAL_POINTS, isInterval } from '../scoring';
+import { useMatchEntry } from '../useMatchEntry';
+import type { Match } from '../types';
 
 interface Props {
   match: Match;
   onChange: (m: Match) => void;
   onShowStats: () => void;
   onReview: () => void;
+  /** Ouvre la bibliothèque de vidéos pour saisir ce match sur une vidéo. */
+  onVideo: () => void;
   /** Matchs précédents contre le même adversaire. */
   history: Match[];
 }
@@ -31,87 +33,21 @@ function loadMode(): Mode {
   return v === 'score' || v === 'detail' || v === 'express' ? v : 'express';
 }
 
-export function LiveMatch({ match, onChange, onShowStats, onReview, history }: Props) {
-  const [editingId, setEditingId] = useState<string | null>(null);
+export function LiveMatch({ match, onChange, onShowStats, onReview, onVideo, history }: Props) {
+  const entry = useMatchEntry(match, onChange);
+  const { score, current, over, server, editing } = entry;
   const [mode, setMode] = useState<Mode>(loadMode);
-  const score = computeScore(match.rallies);
-  const current = score.sets[score.sets.length - 1];
-  const editing = match.rallies.find((r) => r.id === editingId);
-  const over = Boolean(score.winner);
   const hands = { me: match.myHand ?? 'right', opp: match.oppHand ?? 'right' } as const;
-  const server = over ? undefined : nextServer(match.rallies, match.firstServer);
-
-  const updateRally = (id: string, patch: Partial<Rally>) => {
-    onChange({
-      ...match,
-      rallies: match.rallies.map((r) => (r.id === id ? { ...r, ...patch } : r)),
-    });
-  };
-
-  /** Ajoute un point ; `open` ouvre le panneau de détail dessus. */
-  const push = (rally: Rally, open: boolean) => {
-    if (over) return;
-    const rallies = [...match.rallies, rally];
-    const finished = Boolean(computeScore(rallies).winner);
-    onChange({ ...match, rallies, finished });
-    setEditingId(open && !finished ? rally.id : null);
-    navigator.vibrate?.(15);
-  };
-
-  const addPoint = (winner: Side, open: boolean) =>
-    push({ id: newRallyId(), set: score.currentSet, winner, at: Date.now() }, open);
-
-  const addPreset = (winner: Side, preset: Preset) =>
-    push(rallyFromPreset(score.currentSet, winner, preset), false);
-
-  const undo = () => {
-    if (!match.rallies.length) return;
-    onChange({ ...match, rallies: match.rallies.slice(0, -1), finished: false });
-    setEditingId(null);
-  };
 
   const chooseMode = (m: Mode) => {
     setMode(m);
     localStorage.setItem(MODE_KEY, m);
-    setEditingId(null);
-  };
-
-  const sideColumn = (side: Side) => {
-    const name = side === 'me' ? match.me : match.opponent;
-    return (
-      <div className={`quick-col ${side}`}>
-        {PRESETS.map((p) => (
-          <button
-            key={p.label.me}
-            className={`btn quick ${side}`}
-            disabled={over}
-            onClick={() => addPreset(side, p)}
-          >
-            {p.label[side]}
-          </button>
-        ))}
-        <button className={`btn quick other ${side}`} disabled={over} onClick={() => addPoint(side, true)}>
-          +1 {name} · autre…
-        </button>
-      </div>
-    );
+    entry.setEditingId(null);
   };
 
   return (
     <section className="live">
-      <div className="scoreboard">
-        <div className="player">
-          <span className="name">{server === 'me' && <span className="serve" title="Au service">● </span>}{match.me}</span>
-          <span className="sets">{score.setsWon.me}</span>
-          <span className="points">{current.me}</span>
-        </div>
-        <div className="set-label">Set {score.currentSet}</div>
-        <div className="player">
-          <span className="name">{server === 'opp' && <span className="serve" title="Au service">● </span>}{match.opponent}</span>
-          <span className="sets">{score.setsWon.opp}</span>
-          <span className="points">{current.opp}</span>
-        </div>
-      </div>
+      <Scoreboard match={match} score={score} current={current} server={server} />
 
       <p className="muted small center">
         {match.opponent} est {HAND_LABELS[hands.opp]} : {aimHint(hands.opp)}
@@ -153,6 +89,7 @@ export function LiveMatch({ match, onChange, onShowStats, onReview, history }: P
         </div>
         <button className="btn ghost" onClick={onReview} disabled={!match.rallies.length}>Revoir</button>
         <button className="btn ghost" onClick={onShowStats}>Stats</button>
+        <button className="btn ghost" onClick={onVideo}>Saisie sur vidéo</button>
       </div>
 
       {editing && (
@@ -161,28 +98,44 @@ export function LiveMatch({ match, onChange, onShowStats, onReview, history }: P
             <strong>
               Détail du point ({editing.winner === 'me' ? 'pour toi' : "pour l'adversaire"})
             </strong>
-            <button className="link" onClick={() => setEditingId(null)}>Fermer</button>
+            <button className="link" onClick={() => entry.setEditingId(null)}>Fermer</button>
           </div>
           <RallyDetail
             rally={editing}
             hands={hands}
-            onPatch={(patch) => updateRally(editing.id, patch)}
-            onDone={() => setEditingId(null)}
+            onPatch={(patch) => entry.updateRally(editing.id, patch)}
+            onDone={() => entry.setEditingId(null)}
           />
         </div>
       )}
 
       <div className={`point-bar ${mode}`}>
-        {mode === 'express' ? sideColumn('me') : (
-          <button className="btn big me" disabled={over} onClick={() => addPoint('me', mode === 'detail')}>
+        {mode === 'express' ? (
+          <QuickColumn
+            side="me"
+            name={match.me}
+            disabled={over}
+            onPreset={(p) => entry.addPreset('me', p)}
+            onOther={() => entry.addPoint('me', true)}
+          />
+        ) : (
+          <button className="btn big me" disabled={over} onClick={() => entry.addPoint('me', mode === 'detail')}>
             +1 {match.me}
           </button>
         )}
-        <button className="btn undo" onClick={undo} disabled={!match.rallies.length} aria-label="Annuler le dernier point">
+        <button className="btn undo" onClick={entry.undo} disabled={!match.rallies.length} aria-label="Annuler le dernier point">
           ↩
         </button>
-        {mode === 'express' ? sideColumn('opp') : (
-          <button className="btn big opp" disabled={over} onClick={() => addPoint('opp', mode === 'detail')}>
+        {mode === 'express' ? (
+          <QuickColumn
+            side="opp"
+            name={match.opponent}
+            disabled={over}
+            onPreset={(p) => entry.addPreset('opp', p)}
+            onOther={() => entry.addPoint('opp', true)}
+          />
+        ) : (
+          <button className="btn big opp" disabled={over} onClick={() => entry.addPoint('opp', mode === 'detail')}>
             +1 {match.opponent}
           </button>
         )}

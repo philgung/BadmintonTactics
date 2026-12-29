@@ -161,3 +161,50 @@ h3 { font-size: 1rem; margin: 20px 0 8px; color: var(--muted); text-transform: u
 .account-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .account .row-actions { margin: 4px 0 0; }
 .account .row-actions .link { flex: 0; }
+
+/* ---- Vidéo ---- */
+.app.wide {
+  max-width: none;
+  padding-top: max(8px, env(safe-area-inset-top));
+  padding-left: max(14px, env(safe-area-inset-left));
+  padding-right: max(14px, env(safe-area-inset-right));
+}
+.install-hint { margin-top: 0; }
+.banner.bad { background: #4a1f22; }
+.video { width: 100%; background: #000; border-radius: 12px; max-height: 60vh; }
+.video.preview { aspect-ratio: 16 / 9; object-fit: cover; margin: 8px 0; }
+.rec { font-weight: 700; margin: 6px 0; }
+.rec-dot { color: var(--bad); }
+.btn.big.rec-btn { width: 100%; background: var(--bad); color: #fff; }
+.btn.big.stop { width: 100%; background: var(--surface-2); border: 2px solid var(--bad); }
+.player { display: grid; gap: 8px; }
+.player-seek { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
+.player-seek input { padding: 0; border: none; background: none; }
+.player-controls { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.player-controls .btn { padding: 10px 12px; }
+.player-controls .play { min-width: 3.2rem; font-size: 1.2rem; }
+
+.ve { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; grid-template-areas: "bar bar" "score score" "player player" "opp me" "detail detail"; }
+.ve:not(.with-entry) { grid-template-columns: 1fr; grid-template-areas: "bar" "player"; }
+.ve-bar { grid-area: bar; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ve-score { grid-area: score; }
+.ve-score .scoreboard { margin-top: 0; padding: 8px 12px; }
+.ve-score .player .points { font-size: 2rem; }
+.ve-player { grid-area: player; min-width: 0; }
+.ve-opp { grid-area: opp; min-width: 0; }
+.ve-me { grid-area: me; min-width: 0; }
+.ve-detail { grid-area: detail; }
+.ve-side { margin: 0 0 4px; font-weight: 700; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ve-side.me { color: var(--me); }
+.ve-side.opp { color: var(--opp); }
+.ve .quick-col { align-content: start; }
+.ve .btn.quick { padding: 10px 4px; font-size: .85rem; }
+
+/* Paysage : adversaire à gauche, vidéo et contrôles au centre, joueur du compte à droite. */
+@media (orientation: landscape) and (min-width: 560px) {
+  .ve.with-entry {
+    grid-template-columns: minmax(130px, 1fr) minmax(0, 3fr) minmax(130px, 1fr);
+    grid-template-areas: "bar bar bar" "score score score" "opp player me" "detail detail detail";
+  }
+  .video { max-height: 55vh; }
+}
