@@ -30,6 +30,8 @@ type View =
   | { name: 'accounts' }
   | { name: 'quiz' };
 
+const NEW_ACCOUNT = '__new__';
+
 export default function App() {
   const [store, setStore] = useState<Store>(() => loadStore());
   const [view, setView] = useState<View>({ name: 'list' });
@@ -64,22 +66,21 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="topbar-head">
-          <h1>Badminton Tactique</h1>
-          <div className="account-switch">
-            <select
-              aria-label="Compte actif"
-              value={account.id}
-              onChange={(e) => switchTo(e.target.value)}
-            >
-              {store.accounts.map((a) => (
-                <option key={a.id} value={a.id}>{a.name}</option>
-              ))}
-            </select>
-            <button className="btn ghost" onClick={() => setView({ name: 'accounts' })} aria-label="Gérer les comptes">
-              ⚙
-            </button>
-          </div>
+        <h1>Badminton Tactique</h1>
+        <div className="account-switch">
+          <select
+            aria-label="Compte actif"
+            value={account.id}
+            onChange={(e) => (e.target.value === NEW_ACCOUNT ? setView({ name: 'accounts' }) : switchTo(e.target.value))}
+          >
+            {store.accounts.map((a) => (
+              <option key={a.id} value={a.id}>Compte : {a.name}</option>
+            ))}
+            <option value={NEW_ACCOUNT}>＋ Nouveau compte…</option>
+          </select>
+          <button className="btn ghost" onClick={() => setView({ name: 'accounts' })}>
+            Comptes
+          </button>
         </div>
         <nav>
           <button className={tab === 'matches' ? 'tab on' : 'tab'} onClick={() => setView({ name: 'list' })}>

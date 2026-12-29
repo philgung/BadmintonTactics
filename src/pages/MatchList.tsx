@@ -24,10 +24,14 @@ export function MatchList({ account, matches, onOpen, onCreate, onDelete, onExpo
   const [firstServer, setFirstServer] = useState<Side>('me');
   const fileRef = useRef<HTMLInputElement>(null);
   const history = matchesAgainst(matches, opponent);
-  const [myHand, setMyHand] = useState<Hand>(() => account.hand ?? matches.find((m) => m.myHand)?.myHand ?? 'right');
+  // Ma main vient du compte : elle se règle une fois pour toutes dans « Comptes ».
+  const myHand: Hand = account.hand ?? 'right';
   const [oppHandPick, setOppHandPick] = useState<Hand | null>(null);
   const rememberedOppHand = [...history].reverse().find((m) => m.oppHand)?.oppHand;
   const oppHand = oppHandPick ?? rememberedOppHand ?? 'right';
+  // Main de l'adversaire déjà connue (matchs précédents) : on ne la redemande pas, sauf pour la modifier.
+  const [editOppHand, setEditOppHand] = useState(false);
+  const oppHandKnown = rememberedOppHand !== undefined && !editOppHand;
 
   const create = () => {
     onCreate({
@@ -44,26 +48,35 @@ export function MatchList({ account, matches, onOpen, onCreate, onDelete, onExpo
     });
     setOpponent('');
     setOppHandPick(null);
+    setEditOppHand(false);
   };
 
   return (
     <section>
       <div className="card">
         <h2>Nouveau match</h2>
-        <p className="muted small">Match de <strong>{account.name}</strong> (compte actif).</p>
+        <p className="muted small">
+          Match de <strong>{account.name}</strong> ({HAND_LABELS[myHand]}, à modifier dans « Comptes »).
+        </p>
         <label>
           Adversaire
-          <input value={opponent} placeholder="Nom de l'adversaire" onChange={(e) => setOpponent(e.target.value)} />
+          <input
+            value={opponent}
+            placeholder="Nom de l'adversaire"
+            onChange={(e) => {
+              setOpponent(e.target.value);
+              setOppHandPick(null);
+              setEditOppHand(false);
+            }}
+          />
         </label>
         <OpponentCard name={opponent.trim()} history={history} defaultOpen />
-        <div className="goal-row">
-          <label>
-            Main de {account.name}
-            <select value={myHand} onChange={(e) => setMyHand(e.target.value as Hand)}>
-              <option value="right">{HAND_LABELS.right}</option>
-              <option value="left">{HAND_LABELS.left}</option>
-            </select>
-          </label>
+        {oppHandKnown ? (
+          <p className="small">
+            {opponent.trim()} est <strong>{HAND_LABELS[oppHand]}</strong> (déjà enregistré).{' '}
+            <button type="button" className="link" onClick={() => setEditOppHand(true)}>Modifier</button>
+          </p>
+        ) : (
           <label>
             Main de l'adversaire
             <select value={oppHand} onChange={(e) => setOppHandPick(e.target.value as Hand)}>
@@ -71,7 +84,7 @@ export function MatchList({ account, matches, onOpen, onCreate, onDelete, onExpo
               <option value="left">{HAND_LABELS.left}</option>
             </select>
           </label>
-        </div>
+        )}
         <label>
           Qui sert en premier ?
           <select value={firstServer} onChange={(e) => setFirstServer(e.target.value as Side)}>
