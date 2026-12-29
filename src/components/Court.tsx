@@ -7,10 +7,12 @@ interface Props {
   onSelect?: (z: Zone) => void;
   tone?: 'good' | 'bad' | 'neutral';
   caption?: string;
+  /** Libellés sous chaque colonne (ex. revers / centre / coup droit). */
+  colLabels?: string[];
 }
 
 /** Demi-terrain vu par le joueur : filet en haut, fond de court en bas. */
-export function Court({ heat, selected, onSelect, tone = 'neutral', caption }: Props) {
+export function Court({ heat, selected, onSelect, tone = 'neutral', caption, colLabels }: Props) {
   const max = heat ? Math.max(1, ...heat.flat()) : 1;
   return (
     <figure className="court-wrap">
@@ -37,6 +39,13 @@ export function Court({ heat, selected, onSelect, tone = 'neutral', caption }: P
           }),
         )}
       </div>
+      {colLabels && (
+        <div className="court-cols">
+          {colLabels.map((l) => (
+            <span key={l}>{l}</span>
+          ))}
+        </div>
+      )}
       {caption && <figcaption>{caption}</figcaption>}
     </figure>
   );

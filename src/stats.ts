@@ -1,5 +1,6 @@
+import { aimSide, sideBreakdown } from './hand';
 import { OUTCOME_LABELS, SHOT_LABELS } from './types';
-import type { Outcome, Rally, ShotType, Side } from './types';
+import type { Hand, Outcome, Rally, ShotType, Side } from './types';
 
 export function lastHitterFor(winner: Side, outcome: Outcome): Side {
   if (outcome === 'gagnant') return winner;
@@ -94,7 +95,10 @@ export interface Insight {
 }
 
 /** Conseils simples tirés des statistiques. Seuils volontairement bas pour fonctionner sur un seul match. */
-export function computeInsights(stats: Stats): Insight[] {
+export function computeInsights(
+  stats: Stats,
+  hands: { me: Hand; opp: Hand } = { me: 'right', opp: 'right' },
+): Insight[] {
   const out: Insight[] = [];
   const { me, opp } = stats;
 
@@ -167,6 +171,22 @@ export function computeInsights(stats: Stats): Insight[] {
     out.push({
       tone: 'info',
       text: `Une bonne partie de tes points vient de ses fautes directes (${opp.unforcedErrors}). Garde le volant en jeu : la patience paie contre ce joueur.`,
+    });
+  }
+
+  const myErr = sideBreakdown(me.errorZones, hands.me);
+  if (myErr.revers >= 2 && myErr.revers > myErr.coupDroit) {
+    out.push({
+      tone: 'warn',
+      text: `Tes fautes partent surtout de ton côté revers (${myErr.revers} contre ${myErr.coupDroit} côté coup droit). L'adversaire te joue peut-être dessus : replace-toi plus vite ou travaille tes revers.`,
+    });
+  }
+
+  const oppErr = sideBreakdown(opp.errorZones, hands.opp);
+  if (oppErr.revers >= 2 && oppErr.revers > oppErr.coupDroit) {
+    out.push({
+      tone: 'info',
+      text: `Le revers de l'adversaire est fragile (${oppErr.revers} fautes parties de son côté revers). Joue sur ${aimSide(hands.opp)} pour l'obliger à le jouer.`,
     });
   }
 

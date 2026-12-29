@@ -3,7 +3,8 @@ import { matchesAgainst } from '../analysis';
 import { OpponentCard } from '../components/OpponentCard';
 import { matchResultLabel, newRallyId } from '../scoring';
 import { exportMatches, importMatches } from '../storage';
-import type { Match, Side } from '../types';
+import { HAND_LABELS } from '../hand';
+import type { Hand, Match, Side } from '../types';
 
 interface Props {
   matches: Match[];
@@ -20,6 +21,10 @@ export function MatchList({ matches, onOpen, onCreate, onDelete, onImport }: Pro
   const [firstServer, setFirstServer] = useState<Side>('me');
   const fileRef = useRef<HTMLInputElement>(null);
   const history = matchesAgainst(matches, opponent);
+  const [myHand, setMyHand] = useState<Hand>(() => matches.find((m) => m.myHand)?.myHand ?? 'right');
+  const [oppHandPick, setOppHandPick] = useState<Hand | null>(null);
+  const rememberedOppHand = [...history].reverse().find((m) => m.oppHand)?.oppHand;
+  const oppHand = oppHandPick ?? rememberedOppHand ?? 'right';
 
   const create = () => {
     onCreate({
@@ -29,10 +34,13 @@ export function MatchList({ matches, onOpen, onCreate, onDelete, onImport }: Pro
       opponent: opponent.trim() || 'Adversaire',
       discipline,
       firstServer,
+      myHand,
+      oppHand,
       rallies: [],
       finished: false,
     });
     setOpponent('');
+    setOppHandPick(null);
   };
 
   return (
@@ -48,6 +56,22 @@ export function MatchList({ matches, onOpen, onCreate, onDelete, onImport }: Pro
           <input value={opponent} placeholder="Nom de l'adversaire" onChange={(e) => setOpponent(e.target.value)} />
         </label>
         <OpponentCard name={opponent.trim()} history={history} defaultOpen />
+        <div className="goal-row">
+          <label>
+            Ta main
+            <select value={myHand} onChange={(e) => setMyHand(e.target.value as Hand)}>
+              <option value="right">{HAND_LABELS.right}</option>
+              <option value="left">{HAND_LABELS.left}</option>
+            </select>
+          </label>
+          <label>
+            Main de l'adversaire
+            <select value={oppHand} onChange={(e) => setOppHandPick(e.target.value as Hand)}>
+              <option value="right">{HAND_LABELS.right}</option>
+              <option value="left">{HAND_LABELS.left}</option>
+            </select>
+          </label>
+        </div>
         <label>
           Qui sert en premier ?
           <select value={firstServer} onChange={(e) => setFirstServer(e.target.value as Side)}>

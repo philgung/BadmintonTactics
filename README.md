@@ -8,6 +8,7 @@ Web app installable sur téléphone (PWA) pour analyser tes matchs de badminton 
 - **Service** : le serveur se déduit du score (le gagnant de l'échange sert), indiqué par un ● ; choix du premier serveur à la création du match ; points gagnés au service et en retour dans l'analyse.
 - **Moments clés** : séries de 3 points d'affilée ou plus, taux de points gagnés sous pression (fin de set serrée).
 - **Progression** : courbes match après match (points gagnés, fautes directes, gagnants, service), comparaison avec la moyenne des 5 matchs précédents et suivi d'un objectif (nombre maxi de fautes sur un coup).
+- **Main de jeu** : droitier ou gaucher pour toi et pour l'adversaire (mémorisée par adversaire). Les zones sont lues en côté revers / coup droit : libellés sous la grille de saisie, tableau « Revers / coup droit » dans l'analyse, conseils (« son revers est sur ta droite », revers fragile) et indication de visée pendant le match.
 - **Fiche adversaire** : bilan et conseils tirés des matchs précédents contre le même adversaire (même nom), affichés à la création et pendant le match.
 - **Analyse** : points gagnés et perdus, gagnants et fautes par type de coup, cartes de chaleur des zones, conseils tactiques générés à partir des statistiques, notes libres.
 - **Quiz tactique** : situations de jeu en simple et en double, avec l'explication de chaque choix. Les situations sont dans `src/quiz.ts`, tu peux en ajouter.

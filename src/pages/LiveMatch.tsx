@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { nextServer } from '../analysis';
+import { aimHint, HAND_LABELS } from '../hand';
 import { OpponentCard } from '../components/OpponentCard';
 import { RallyDetail } from '../components/RallyDetail';
 import { PRESETS, rallyFromPreset } from '../presets';
@@ -37,6 +38,7 @@ export function LiveMatch({ match, onChange, onShowStats, onReview, history }: P
   const current = score.sets[score.sets.length - 1];
   const editing = match.rallies.find((r) => r.id === editingId);
   const over = Boolean(score.winner);
+  const hands = { me: match.myHand ?? 'right', opp: match.oppHand ?? 'right' } as const;
   const server = over ? undefined : nextServer(match.rallies, match.firstServer);
 
   const updateRally = (id: string, patch: Partial<Rally>) => {
@@ -111,6 +113,9 @@ export function LiveMatch({ match, onChange, onShowStats, onReview, history }: P
         </div>
       </div>
 
+      <p className="muted small center">
+        {match.opponent} est {HAND_LABELS[hands.opp]} : {aimHint(hands.opp)}
+      </p>
       <OpponentCard name={match.opponent} history={history} />
 
       {score.sets.length > 1 && (
@@ -160,6 +165,7 @@ export function LiveMatch({ match, onChange, onShowStats, onReview, history }: P
           </div>
           <RallyDetail
             rally={editing}
+            hands={hands}
             onPatch={(patch) => updateRally(editing.id, patch)}
             onDone={() => setEditingId(null)}
           />

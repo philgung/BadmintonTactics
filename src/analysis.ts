@@ -1,7 +1,7 @@
 import { computeScore, SET_POINTS } from './scoring';
 import { computeStats } from './stats';
 import type { Stats } from './stats';
-import type { Match, Rally, ShotType, Side } from './types';
+import type { Hand, Match, Rally, ShotType, Side } from './types';
 
 /* ---------- Service ---------- */
 
@@ -169,6 +169,8 @@ export interface OpponentSummary {
   pointsWon: number;
   pointsTotal: number;
   stats: Stats;
+  /** Mains les plus récemment saisies (droitier par défaut). */
+  hands: { me: Hand; opp: Hand };
 }
 
 export function summarizeOpponent(list: Match[]): OpponentSummary {
@@ -181,7 +183,10 @@ export function summarizeOpponent(list: Match[]): OpponentSummary {
     if (w === 'me') wins += 1;
     else if (w === 'opp') losses += 1;
   }
-  return { matches: list.length, wins, losses, pointsWon: stats.won, pointsTotal: stats.total, stats };
+  const lastHand = (pick: (m: Match) => Hand | undefined): Hand =>
+    [...list].reverse().map(pick).find((h) => h !== undefined) ?? 'right';
+  const hands = { me: lastHand((m) => m.myHand), opp: lastHand((m) => m.oppHand) };
+  return { matches: list.length, wins, losses, pointsWon: stats.won, pointsTotal: stats.total, stats, hands };
 }
 
 /* ---------- Objectif ---------- */

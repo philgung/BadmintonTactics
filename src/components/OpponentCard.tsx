@@ -1,4 +1,5 @@
 import { summarizeOpponent } from '../analysis';
+import { aimHint, HAND_LABELS } from '../hand';
 import { computeInsights } from '../stats';
 import type { Match } from '../types';
 
@@ -14,7 +15,7 @@ export function OpponentCard({ name, history, defaultOpen = false }: Props) {
   if (!history.length) return null;
   const s = summarizeOpponent(history);
   const rate = s.pointsTotal ? Math.round((100 * s.pointsWon) / s.pointsTotal) : 0;
-  const insights = computeInsights(s.stats).slice(0, 4);
+  const insights = computeInsights(s.stats, s.hands).slice(0, 4);
 
   return (
     <details className="card opponent" open={defaultOpen}>
@@ -24,6 +25,9 @@ export function OpponentCard({ name, history, defaultOpen = false }: Props) {
           {' '}· {s.matches} match(s) : {s.wins} V / {s.losses} D · {rate} % des points
         </span>
       </summary>
+      <p className="small">
+        {name} est {HAND_LABELS[s.hands.opp]} : {aimHint(s.hands.opp)}
+      </p>
       <ul className="insights">
         {insights.map((i, k) => (
           <li key={k} className={`insight ${i.tone}`}>{i.text}</li>

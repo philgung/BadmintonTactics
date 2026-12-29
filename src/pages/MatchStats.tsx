@@ -1,9 +1,10 @@
 import { average, findRuns, matchMetrics, pct, pressureStats, previousMatches, serviceStats } from '../analysis';
 import { Court } from '../components/Court';
+import { colLabels, HAND_LABELS, sideBreakdown } from '../hand';
 import { computeScore } from '../scoring';
 import { computeInsights, computeStats } from '../stats';
 import { SHOT_LABELS } from '../types';
-import type { Match, ShotType } from '../types';
+import type { Hand, Match, ShotType } from '../types';
 
 interface Props {
   match: Match;
@@ -16,7 +17,15 @@ interface Props {
 export function MatchStats({ match, allMatches, onChange, onBack }: Props) {
   const score = computeScore(match.rallies);
   const stats = computeStats(match.rallies);
-  const insights = computeInsights(stats);
+  const hands = { me: match.myHand ?? 'right', opp: match.oppHand ?? 'right' } as const;
+  const insights = computeInsights(stats, hands);
+  const breakdown = [
+    { label: 'Mes gagnants', v: sideBreakdown(stats.me.winnerZones, hands.me) },
+    { label: 'Mes fautes', v: sideBreakdown(stats.me.errorZones, hands.me) },
+    { label: 'Gagnants adv.', v: sideBreakdown(stats.opp.winnerZones, hands.opp) },
+    { label: 'Fautes adv.', v: sideBreakdown(stats.opp.errorZones, hands.opp) },
+  ];
+  const hasBreakdown = breakdown.some((b) => b.v.revers + b.v.centre + b.v.coupDroit > 0);
   const service = serviceStats(match.rallies, match.firstServer);
   const pressure = pressureStats(match.rallies);
   const runs = findRuns(match.rallies);
@@ -51,6 +60,23 @@ export function MatchStats({ match, allMatches, onChange, onBack }: Props) {
         {new Date(match.date).toLocaleDateString('fr-FR')} · {match.discipline} ·{' '}
         {score.sets.filter((s) => s.me + s.opp > 0).map((s) => `${s.me}-${s.opp}`).join(' / ') || '0-0'}
       </p>
+
+      <div className="goal-row hands">
+        <label>
+          Ta main
+          <select value={hands.me} onChange={(e) => onChange({ ...match, myHand: e.target.value as Hand })}>
+            <option value="right">{HAND_LABELS.right}</option>
+            <option value="left">{HAND_LABELS.left}</option>
+          </select>
+        </label>
+        <label>
+          Main de {match.opponent}
+          <select value={hands.opp} onChange={(e) => onChange({ ...match, oppHand: e.target.value as Hand })}>
+            <option value="right">{HAND_LABELS.right}</option>
+            <option value="left">{HAND_LABELS.left}</option>
+          </select>
+        </label>
+      </div>
 
       <div className="tiles">
         <Tile label="Points gagnés" value={stats.won} />
@@ -159,12 +185,36 @@ export function MatchStats({ match, allMatches, onChange, onBack }: Props) {
         </>
       )}
 
+      {hasBreakdown && (
+        <>
+          <h3>Revers / coup droit</h3>
+          <table className="table">
+            <thead>
+              <tr><th></th><th>Côté revers</th><th>Centre</th><th>Côté coup droit</th></tr>
+            </thead>
+            <tbody>
+              {breakdown.map((b) => (
+                <tr key={b.label}>
+                  <td>{b.label}</td>
+                  <td>{b.v.revers}</td>
+                  <td>{b.v.centre}</td>
+                  <td>{b.v.coupDroit}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted small">
+            Compté d'après la zone d'où part le coup, selon la main de chaque joueur.
+          </p>
+        </>
+      )}
+
       <h3>Zones</h3>
       <div className="courts">
-        <Court heat={stats.me.winnerZones} tone="good" caption="D'où partent mes gagnants" />
-        <Court heat={stats.me.errorZones} tone="bad" caption="D'où partent mes fautes" />
-        <Court heat={stats.opp.errorZones} tone="good" caption="Fautes adverses (son côté)" />
-        <Court heat={stats.opp.winnerZones} tone="bad" caption="Gagnants adverses (son côté)" />
+        <Court heat={stats.me.winnerZones} colLabels={colLabels(hands.me)} tone="good" caption="D'où partent mes gagnants" />
+        <Court heat={stats.me.errorZones} colLabels={colLabels(hands.me)} tone="bad" caption="D'où partent mes fautes" />
+        <Court heat={stats.opp.errorZones} colLabels={colLabels(hands.opp)} tone="good" caption="Fautes adverses (son côté)" />
+        <Court heat={stats.opp.winnerZones} colLabels={colLabels(hands.opp)} tone="bad" caption="Gagnants adverses (son côté)" />
       </div>
 
       <h3>Notes</h3>

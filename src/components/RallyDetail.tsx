@@ -1,6 +1,7 @@
+import { colLabels } from '../hand';
 import { lastHitterFor } from '../stats';
 import { SHOT_LABELS } from '../types';
-import type { Outcome, Rally, ShotType, Side } from '../types';
+import type { Hand, Outcome, Rally, ShotType, Side } from '../types';
 import { Court } from './Court';
 
 const SHOTS = Object.keys(SHOT_LABELS) as ShotType[];
@@ -21,14 +22,17 @@ export function outcomeChoices(winner: Side): { value: Outcome; label: string }[
 
 interface Props {
   rally: Rally;
+  /** Mains de jeu : affiche revers / coup droit sous la grille. */
+  hands?: { me: Hand; opp: Hand };
   onPatch: (patch: Partial<Rally>) => void;
   /** Appelé quand la zone est choisie : le détail est complet. */
   onDone: () => void;
 }
 
 /** Formulaire de détail d'un point : type de fin, dernier coup, zone de départ. */
-export function RallyDetail({ rally, onPatch, onDone }: Props) {
+export function RallyDetail({ rally, hands, onPatch, onDone }: Props) {
   const hitter = rally.outcome ? lastHitterFor(rally.winner, rally.outcome) : undefined;
+  const labels = hitter && hands ? colLabels(hands[hitter]) : undefined;
   return (
     <>
       <p className="label">Comment s'est fini le point ?</p>
@@ -64,6 +68,7 @@ export function RallyDetail({ rally, onPatch, onDone }: Props) {
           </p>
           <Court
             selected={rally.zone}
+            colLabels={labels}
             onSelect={(zone) => {
               onPatch({ zone });
               onDone();

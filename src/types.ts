@@ -1,5 +1,8 @@
 export type Side = 'me' | 'opp';
 
+/** Main de jeu. */
+export type Hand = 'right' | 'left';
+
 export type ShotType =
   | 'service'
   | 'degage'
@@ -43,6 +46,9 @@ export interface Match {
   discipline: 'simple' | 'double' | 'mixte';
   /** Qui sert en premier au début du match (par défaut : moi). */
   firstServer?: Side;
+  /** Main de jeu de chaque joueur (par défaut : droitier). */
+  myHand?: Hand;
+  oppHand?: Hand;
   rallies: Rally[];
   finished: boolean;
   notes?: string;
