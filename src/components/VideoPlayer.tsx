@@ -1,16 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { clampTime, estimateFps, formatTime, stepTime } from '../videoUtils';
 
 interface Props {
   src: string;
   /** Durée connue à l'enregistrement : sert quand le navigateur ne sait pas la lire (WebM). */
   knownDuration?: number;
+  /** Affiche ou masque la barre de contrôle flottante. */
+  controlsVisible?: boolean;
+  /** Calques flottants posés sur la vidéo (score, boutons de saisie…). */
+  children?: ReactNode;
 }
 
 const RATES = [0.25, 0.5, 1, 1.5, 2];
 
-/** Lecteur avec contrôles : lecture, ±10 s, image par image et vitesse. */
-export function VideoPlayer({ src, knownDuration }: Props) {
+/**
+ * Lecteur plein cadre : la vidéo remplit son conteneur, les contrôles flottent en bas
+ * (lecture, ±10 s, image par image, vitesse) et les calques passés en enfants se superposent.
+ */
+export function VideoPlayer({ src, knownDuration, controlsVisible = true, children }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
   const fps = useRef(30);
   const [time, setTime] = useState(0);
@@ -88,11 +96,11 @@ export function VideoPlayer({ src, knownDuration }: Props) {
   };
 
   return (
-    <div className="player">
+    <div className="vp">
       <video
         ref={ref}
         src={src}
-        className="video"
+        className="vp-video"
         playsInline
         preload="metadata"
         onClick={toggle}
@@ -102,29 +110,36 @@ export function VideoPlayer({ src, knownDuration }: Props) {
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
       />
-      <div className="player-seek">
-        <span className="small muted">{formatTime(time)}</span>
-        <input
-          type="range"
-          min={0}
-          max={duration || 1}
-          step={0.1}
-          value={Math.min(time, duration || 1)}
-          onChange={(e) => seek(Number(e.target.value))}
-          aria-label="Position dans la vidéo"
-        />
-        <span className="small muted">{formatTime(duration)}</span>
-      </div>
-      <div className="player-controls">
-        <button className="btn" onClick={() => seek(time - 10)} aria-label="Reculer de 10 secondes">−10 s</button>
-        <button className="btn" onClick={() => step(-1)} aria-label="Image précédente">◀ image</button>
-        <button className="btn primary play" onClick={toggle} aria-label={playing ? 'Pause' : 'Lecture'}>
-          {playing ? '⏸' : '▶'}
-        </button>
-        <button className="btn" onClick={() => step(1)} aria-label="Image suivante">image ▶</button>
-        <button className="btn" onClick={() => seek(time + 10)} aria-label="Avancer de 10 secondes">+10 s</button>
-        <button className="btn ghost" onClick={nextRate} aria-label="Vitesse de lecture">{rate}x</button>
-      </div>
+
+      {controlsVisible && (
+        <div className="vp-controls">
+          <div className="vp-seek">
+            <span className="small">{formatTime(time)}</span>
+            <input
+              type="range"
+              min={0}
+              max={duration || 1}
+              step={0.1}
+              value={Math.min(time, duration || 1)}
+              onChange={(e) => seek(Number(e.target.value))}
+              aria-label="Position dans la vidéo"
+            />
+            <span className="small">{formatTime(duration)}</span>
+          </div>
+          <div className="vp-buttons">
+            <button className="btn" onClick={() => seek(time - 10)} aria-label="Reculer de 10 secondes">−10 s</button>
+            <button className="btn" onClick={() => step(-1)} aria-label="Image précédente">◀ image</button>
+            <button className="btn play" onClick={toggle} aria-label={playing ? 'Pause' : 'Lecture'}>
+              {playing ? '⏸' : '▶'}
+            </button>
+            <button className="btn" onClick={() => step(1)} aria-label="Image suivante">image ▶</button>
+            <button className="btn" onClick={() => seek(time + 10)} aria-label="Avancer de 10 secondes">+10 s</button>
+            <button className="btn" onClick={nextRate} aria-label="Vitesse de lecture">{rate}x</button>
+          </div>
+        </div>
+      )}
+
+      {children}
     </div>
   );
 }

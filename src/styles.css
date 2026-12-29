@@ -171,40 +171,82 @@ h3 { font-size: 1rem; margin: 20px 0 8px; color: var(--muted); text-transform: u
 }
 .install-hint { margin-top: 0; }
 .banner.bad { background: #4a1f22; }
+
+/* Aperçu de la caméra */
 .video { width: 100%; background: #000; border-radius: 12px; max-height: 60vh; }
 .video.preview { aspect-ratio: 16 / 9; object-fit: cover; margin: 8px 0; }
 .rec { font-weight: 700; margin: 6px 0; }
 .rec-dot { color: var(--bad); }
 .btn.big.rec-btn { width: 100%; background: var(--bad); color: #fff; }
 .btn.big.stop { width: 100%; background: var(--surface-2); border: 2px solid var(--bad); }
-.player { display: grid; gap: 8px; }
-.player-seek { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
-.player-seek input { padding: 0; border: none; background: none; }
-.player-controls { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-.player-controls .btn { padding: 10px 12px; }
-.player-controls .play { min-width: 3.2rem; font-size: 1.2rem; }
 
-.ve { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; grid-template-areas: "bar bar" "score score" "player player" "opp me" "detail detail"; }
-.ve:not(.with-entry) { grid-template-columns: 1fr; grid-template-areas: "bar" "player"; }
-.ve-bar { grid-area: bar; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-.ve-score { grid-area: score; }
-.ve-score .scoreboard { margin-top: 0; padding: 8px 12px; }
-.ve-score .player .points { font-size: 2rem; }
-.ve-player { grid-area: player; min-width: 0; }
-.ve-opp { grid-area: opp; min-width: 0; }
-.ve-me { grid-area: me; min-width: 0; }
-.ve-detail { grid-area: detail; }
-.ve-side { margin: 0 0 4px; font-weight: 700; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ve-side.me { color: var(--me); }
-.ve-side.opp { color: var(--opp); }
-.ve .quick-col { align-content: start; }
-.ve .btn.quick { padding: 10px 4px; font-size: .85rem; }
+/* Lecture plein écran : la vidéo remplit l'écran, les boutons flottent dessus */
+.vfull { position: fixed; inset: 0; z-index: 30; background: #000; color: #fff; overflow: hidden;
+  overscroll-behavior: contain; touch-action: manipulation; }
+.vfull-msg { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 20px; text-align: center; }
+.vp { position: absolute; inset: 0; }
+.vp-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
 
-/* Paysage : adversaire à gauche, vidéo et contrôles au centre, joueur du compte à droite. */
-@media (orientation: landscape) and (min-width: 560px) {
-  .ve.with-entry {
-    grid-template-columns: minmax(130px, 1fr) minmax(0, 3fr) minmax(130px, 1fr);
-    grid-template-areas: "bar bar bar" "score score score" "opp player me" "detail detail detail";
-  }
-  .video { max-height: 55vh; }
+.vp-controls { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: grid; gap: 6px;
+  padding: 18px max(10px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  background: linear-gradient(to top, rgba(0, 0, 0, .8), transparent); }
+.vp-seek { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
+.vp-seek input { padding: 0; border: none; background: none; }
+.vp-buttons { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.vp-buttons .btn { padding: 9px 12px; background: rgba(31, 45, 41, .85); color: #fff; }
+.vp-buttons .play { background: var(--accent); color: var(--accent-ink); min-width: 3.2rem; font-size: 1.2rem; }
+
+.vf-top { position: absolute; top: 0; left: 0; right: 0; z-index: 4; display: flex; align-items: center; gap: 6px;
+  padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 16px max(10px, env(safe-area-inset-left));
+  background: linear-gradient(to bottom, rgba(0, 0, 0, .75), transparent); }
+.vf-top .scoreboard { flex: 1; min-width: 0; margin: 0; padding: 4px 10px; background: rgba(15, 23, 22, .72); }
+.vf-top .player .points { font-size: 1.7rem; }
+.vf-top .player .name { font-size: .8rem; }
+.vf-name { flex: 1; font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vf-actions { display: flex; gap: 4px; flex-shrink: 0; }
+.vf-btn { background: rgba(15, 23, 22, .72); border: 1px solid rgba(255, 255, 255, .22); color: #fff;
+  border-radius: 10px; padding: 8px 10px; font-size: .8rem; white-space: nowrap; }
+.vf-btn:disabled { opacity: .4; }
+.vf-btn.danger { color: #ff9b9b; }
+.vf-show { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 5; }
+
+.vf-side { position: absolute; z-index: 4; display: grid; gap: 4px; align-content: start; overflow-y: auto; }
+.vf-title { margin: 0; font-size: .8rem; font-weight: 700; text-align: center; text-shadow: 0 1px 3px #000;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vf-title.me { color: var(--me); }
+.vf-title.opp { color: var(--opp); }
+.vf-side .quick-col { gap: 4px; }
+.vf-side .btn.quick { padding: 9px 4px; font-size: .8rem; }
+.vf-side .btn.quick.me { background: rgba(61, 220, 151, .8); }
+.vf-side .btn.quick.opp { background: rgba(255, 138, 91, .8); }
+.vf-side .btn.quick.other { background: rgba(0, 0, 0, .5); }
+.vf-over { position: absolute; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0;
+  background: rgba(29, 74, 55, .9); border-radius: 12px; padding: 8px 14px; }
+
+.vf-detail { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; max-height: 78dvh; overflow-y: auto;
+  background: var(--surface); color: var(--text); border-radius: 16px 16px 0 0;
+  padding: 12px max(14px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+
+.rotate-hint { display: none; margin: 0; }
+
+/* Portrait : les deux colonnes de boutons se placent sous la vidéo, de part et d'autre. */
+@media (orientation: portrait) {
+  .vf-left, .vf-right { bottom: calc(96px + env(safe-area-inset-bottom)); width: calc(50% - 14px); max-height: 45dvh; }
+  .vf-left { left: max(8px, env(safe-area-inset-left)); }
+  .vf-right { right: max(8px, env(safe-area-inset-right)); }
+  .rotate-hint { display: block; position: absolute; z-index: 4; left: 50%; top: calc(64px + env(safe-area-inset-top));
+    transform: translateX(-50%); background: rgba(0, 0, 0, .6); border-radius: 999px; padding: 4px 12px;
+    font-size: .72rem; white-space: nowrap; }
+}
+
+/* Paysage : la vidéo occupe tout l'écran, les colonnes flottent sur les côtés. */
+@media (orientation: landscape) {
+  .vf-left, .vf-right { top: calc(58px + env(safe-area-inset-top)); bottom: calc(78px + env(safe-area-inset-bottom));
+    width: clamp(118px, 19vw, 180px); align-content: center; }
+  .vf-left { left: max(8px, env(safe-area-inset-left)); }
+  .vf-right { right: max(8px, env(safe-area-inset-right)); }
+  .vf-side .btn.quick { padding: 7px 4px; font-size: .75rem; }
+  .vp-controls { padding-top: 10px; }
+  .vp-buttons .btn { padding: 7px 10px; }
+  .vf-detail { left: 50%; right: auto; transform: translateX(-50%); width: min(560px, 70vw); max-height: 88dvh; }
 }
