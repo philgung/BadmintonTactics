@@ -13,8 +13,13 @@ interface Props {
   onChange: (m: Match) => void;
   onShowStats: () => void;
   onReview: () => void;
-  /** Ouvre la bibliothèque de vidéos pour saisir ce match sur une vidéo. */
-  onVideo: () => void;
+  /** Filmer ce match (aucune vidéo liée). */
+  onFilm: () => void;
+  /** Associer une vidéo déjà présente sur l'appareil. */
+  onPickVideo: () => void;
+  /** Rejouer la vidéo du match pour saisir les points. */
+  onPlayVideo: () => void;
+  onDeleteVideo: () => void;
   /** Matchs précédents contre le même adversaire. */
   history: Match[];
 }
@@ -33,7 +38,17 @@ function loadMode(): Mode {
   return v === 'score' || v === 'detail' || v === 'express' ? v : 'express';
 }
 
-export function LiveMatch({ match, onChange, onShowStats, onReview, onVideo, history }: Props) {
+export function LiveMatch({
+  match,
+  onChange,
+  onShowStats,
+  onReview,
+  onFilm,
+  onPickVideo,
+  onPlayVideo,
+  onDeleteVideo,
+  history,
+}: Props) {
   const entry = useMatchEntry(match, onChange);
   const { score, current, over, server, editing } = entry;
   const [mode, setMode] = useState<Mode>(loadMode);
@@ -89,7 +104,20 @@ export function LiveMatch({ match, onChange, onShowStats, onReview, onVideo, his
         </div>
         <button className="btn ghost" onClick={onReview} disabled={!match.rallies.length}>Revoir</button>
         <button className="btn ghost" onClick={onShowStats}>Stats</button>
-        <button className="btn ghost" onClick={onVideo}>Saisie sur vidéo</button>
+      </div>
+
+      <div className="row-actions">
+        {match.videoId ? (
+          <>
+            <button className="btn ghost" onClick={onPlayVideo}>▶ Saisie sur vidéo</button>
+            <button className="btn ghost" onClick={onDeleteVideo}>Supprimer la vidéo</button>
+          </>
+        ) : (
+          <>
+            <button className="btn ghost" onClick={onFilm}>● Filmer ce match</button>
+            <button className="btn ghost" onClick={onPickVideo}>Vidéo existante…</button>
+          </>
+        )}
       </div>
 
       {editing && (

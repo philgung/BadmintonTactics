@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   appendChunk,
   createVideo,
+  deleteVideo,
   finishVideo,
   isVideoStorageAvailable,
   requestPersistence,
@@ -23,7 +24,15 @@ function cameraError(e: unknown): string {
 }
 
 /** Filme un match directement dans l'espace privé de l'app, écrit au fur et à mesure. */
-export function Recorder({ onDone }: { onDone: () => void }) {
+interface RecorderProps {
+  /** Nom donné à la vidéo, par exemple « Match contre Paul ». */
+  title: string;
+  onDone: () => void;
+  /** Appelé quand la vidéo est enregistrée : elle est alors liée au match. */
+  onSaved: (videoId: string) => void;
+}
+
+export function Recorder({ title, onDone, onSaved }: RecorderProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const recRef = useRef<MediaRecorder | null>(null);
@@ -98,7 +107,7 @@ export function Recorder({ onDone }: { onDone: () => void }) {
       const mimeType = pickMimeType((t) => MediaRecorder.isTypeSupported(t));
       const rec = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), videoBitsPerSecond: q.bitrate });
       const label = new Date().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
-      let meta = await createVideo(`Match du ${label}`, rec.mimeType || mimeType || 'video/webm');
+      let meta = await createVideo(`${title} – ${label}`, rec.mimeType || mimeType || 'video/webm');
       let chain: Promise<void> = Promise.resolve();
       let failed = false;
 
@@ -123,6 +132,11 @@ export function Recorder({ onDone }: { onDone: () => void }) {
         const duration = (Date.now() - startedAt.current) / 1000;
         chain = chain.then(async () => {
           meta = await finishVideo(meta, duration).catch(() => meta);
+          if (meta.chunks === 0) {
+            await deleteVideo(meta.id).catch(() => {}); // rien d'enregistré : inutile de la garder
+          } else {
+            onSaved(meta.id);
+          }
           setPhase('saved');
         });
       };
@@ -148,7 +162,7 @@ export function Recorder({ onDone }: { onDone: () => void }) {
 
   return (
     <section className="recorder">
-      <button className="link" onClick={onDone}>← Vidéos</button>
+      <button className="link" onClick={onDone}>← Retour au match</button>
       <h2>Filmer un match</h2>
 
       {!supported && (
@@ -171,8 +185,8 @@ export function Recorder({ onDone }: { onDone: () => void }) {
       {phase === 'saving' && <p className="muted center">Enregistrement en cours de finalisation…</p>}
       {phase === 'saved' && (
         <div className="banner good">
-          Vidéo enregistrée dans l'espace privé de l'app ({formatTime(elapsed)}).{' '}
-          <button className="link" onClick={onDone}>Voir mes vidéos</button>
+          Vidéo enregistrée et liée à ce match ({formatTime(elapsed)}).{' '}
+          <button className="link" onClick={onDone}>Retour au match</button>
         </div>
       )}
 
@@ -202,9 +216,7 @@ export function Recorder({ onDone }: { onDone: () => void }) {
       {phase === 'recording' ? (
         <button className="btn big stop" onClick={stop}>■ Arrêter</button>
       ) : phase === 'saved' ? (
-        <button className="btn primary full" onClick={() => { setPhase('preview'); setElapsed(0); setWritten(0); }}>
-          Filmer une autre vidéo
-        </button>
+        <button className="btn primary full" onClick={onDone}>Retour au match</button>
       ) : (
         <button className="btn big rec-btn" onClick={start} disabled={!supported || !secure || phase === 'saving'}>
           ● Démarrer l'enregistrement

@@ -48,6 +48,8 @@ export interface Match {
   firstServer?: Side;
   /** Compte (joueur suivi) auquel appartient ce match. */
   accountId?: string;
+  /** Vidéo de ce match, stockée sur l'appareil (jamais exportée). Supprimée avec le match. */
+  videoId?: string;
   /** Main de jeu de chaque joueur (par défaut : droitier). */
   myHand?: Hand;
   oppHand?: Hand;

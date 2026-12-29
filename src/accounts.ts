@@ -23,6 +23,12 @@ export interface ExportFile {
 
 export const DEFAULT_ACCOUNT_NAME = 'Moi';
 
+/** Les vidéos restent sur l'appareil : le lien avec le match n'est ni exporté ni importé. */
+const withoutVideo = (m: Match): Match => {
+  const { videoId, ...rest } = m;
+  return rest;
+};
+
 /** Clé de stockage de l'objectif de progression, propre à chaque compte. */
 export const goalKey = (accountId: string) => `badminton-goal:${accountId}`;
 
@@ -87,11 +93,11 @@ export function deleteAccount(store: Store, id: string): Store {
 
 /** Données à exporter : un compte (et ses matchs) ou tout. */
 export function buildExport(store: Store, accountId?: string): ExportFile {
-  if (!accountId) return { version: 2, accounts: store.accounts, matches: store.matches };
+  if (!accountId) return { version: 2, accounts: store.accounts, matches: store.matches.map(withoutVideo) };
   return {
     version: 2,
     accounts: store.accounts.filter((a) => a.id === accountId),
-    matches: accountMatches(store, accountId),
+    matches: accountMatches(store, accountId).map(withoutVideo),
   };
 }
 
@@ -132,7 +138,10 @@ export function mergeImport(store: Store, data: unknown): ImportResult {
   const knownMatches = new Set(store.matches.map((m) => m.id));
   const newMatches = incomingMatches
     .filter((m) => !knownMatches.has(m.id))
-    .map((m) => ({ ...m, accountId: m.accountId && accountIds.has(m.accountId) ? m.accountId : store.activeId }));
+    .map((m) => ({
+      ...withoutVideo(m),
+      accountId: m.accountId && accountIds.has(m.accountId) ? m.accountId : store.activeId,
+    }));
 
   return {
     store: { ...store, accounts, matches: [...store.matches, ...newMatches] },

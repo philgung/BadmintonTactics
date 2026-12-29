@@ -23,6 +23,7 @@ import { Recorder } from './pages/Recorder';
 import { VideoEntry } from './pages/VideoEntry';
 import { Videos } from './pages/Videos';
 import { exportData, loadStore, readImportFile, saveStore } from './storage';
+import { deleteVideo } from './videoStore';
 import type { Match } from './types';
 
 type View =
@@ -32,9 +33,9 @@ type View =
   | { name: 'review'; id: string }
   | { name: 'progress' }
   | { name: 'accounts' }
-  | { name: 'videos'; forMatch?: string }
-  | { name: 'record' }
-  | { name: 'videoEntry'; videoId: string; matchId?: string }
+  | { name: 'videos'; forMatch: string }
+  | { name: 'record'; matchId: string }
+  | { name: 'videoEntry'; matchId: string }
   | { name: 'quiz' };
 
 const NEW_ACCOUNT = '__new__';
@@ -68,18 +69,22 @@ export default function App() {
     }
   };
 
-  const tab =
-    view.name === 'progress'
-      ? 'progress'
-      : view.name === 'quiz'
-        ? 'quiz'
-        : view.name === 'videos' || view.name === 'record' || view.name === 'videoEntry'
-          ? 'videos'
-          : 'matches';
+  const tab = view.name === 'progress' ? 'progress' : view.name === 'quiz' ? 'quiz' : 'matches';
   // Écrans plein format : l'en-tête est masqué pour laisser la place à la caméra et à la vidéo.
   const immersive = view.name === 'record' || view.name === 'videoEntry';
-  const videoMatch = view.name === 'videoEntry' && view.matchId ? matches.find((m) => m.id === view.matchId) : undefined;
-  const videoForMatch = view.name === 'videos' && view.forMatch ? matches.find((m) => m.id === view.forMatch) : undefined;
+  const videoMatch = 'matchId' in view ? matches.find((m) => m.id === view.matchId) : undefined;
+  const videoForMatch = view.name === 'videos' ? matches.find((m) => m.id === view.forMatch) : undefined;
+  const linkedVideos = new Set(store.matches.flatMap((m) => (m.videoId ? [m.videoId] : [])));
+
+  /** Lie (ou délie, si videoId est absent) une vidéo à un match. */
+  const linkVideo = (matchId: string, videoId?: string) =>
+    setStore((s) => ({ ...s, matches: s.matches.map((m) => (m.id === matchId ? { ...m, videoId } : m)) }));
+
+  /** Supprime les vidéos des matchs donnés (au mieux : une erreur de stockage ne bloque rien). */
+  const dropVideos = (list: Match[]) =>
+    list.forEach((m) => {
+      if (m.videoId) void deleteVideo(m.videoId).catch(() => {});
+    });
 
   return (
     <div className={immersive ? 'app wide' : 'app'}>
@@ -108,9 +113,6 @@ export default function App() {
           <button className={tab === 'progress' ? 'tab on' : 'tab'} onClick={() => setView({ name: 'progress' })}>
             Progression
           </button>
-          <button className={tab === 'videos' ? 'tab on' : 'tab'} onClick={() => setView({ name: 'videos' })}>
-            Vidéos
-          </button>
           <button className={tab === 'quiz' ? 'tab on' : 'tab'} onClick={() => setView({ name: 'quiz' })}>
             Quiz
           </button>
@@ -131,7 +133,10 @@ export default function App() {
               setStore((s) => ({ ...s, matches: [...s.matches, { ...m, accountId: s.activeId }] }));
               setView({ name: 'match', id: m.id });
             }}
-            onDelete={(id) => setStore((s) => ({ ...s, matches: s.matches.filter((m) => m.id !== id) }))}
+            onDelete={(id) => {
+              dropVideos(store.matches.filter((m) => m.id === id));
+              setStore((s) => ({ ...s, matches: s.matches.filter((m) => m.id !== id) }));
+            }}
             onExport={(all) => exportData(store, all ? undefined : account.id)}
             onImport={importFile}
           />
@@ -144,7 +149,14 @@ export default function App() {
               onChange={update}
               onShowStats={() => setView({ name: 'stats', id: current.id })}
               onReview={() => setView({ name: 'review', id: current.id })}
-              onVideo={() => setView({ name: 'videos', forMatch: current.id })}
+              onFilm={() => setView({ name: 'record', matchId: current.id })}
+              onPickVideo={() => setView({ name: 'videos', forMatch: current.id })}
+              onPlayVideo={() => setView({ name: 'videoEntry', matchId: current.id })}
+              onDeleteVideo={async () => {
+                if (!current.videoId || !confirm('Supprimer la vidéo de ce match ? Les points saisis sont conservés.')) return;
+                await deleteVideo(current.videoId).catch(() => {});
+                linkVideo(current.id, undefined);
+              }}
               history={matchesAgainst(matches, current.opponent, current.id)}
             />
           </>
@@ -171,23 +183,40 @@ export default function App() {
             }}
             onRename={(id, name) => setStore((s) => renameAccount(s, id, name))}
             onHand={(id, hand) => setStore((s) => setAccountHand(s, id, hand))}
-            onDelete={(id) => setStore((s) => deleteAccount(s, id))}
+            onDelete={(id) => {
+              if (store.accounts.length > 1) dropVideos(accountMatches(store, id));
+              setStore((s) => deleteAccount(s, id));
+            }}
           />
         )}
-        {view.name === 'videos' && (
+        {view.name === 'videos' && videoForMatch && (
           <Videos
-            forMatch={videoForMatch}
-            onRecord={() => setView({ name: 'record' })}
-            onOpen={(videoId) => setView({ name: 'videoEntry', videoId, matchId: videoForMatch?.id })}
+            match={videoForMatch}
+            linked={linkedVideos}
+            onBack={() => setView({ name: 'match', id: videoForMatch.id })}
+            onPick={(videoId) => {
+              linkVideo(videoForMatch.id, videoId);
+              setView({ name: 'match', id: videoForMatch.id });
+            }}
           />
         )}
-        {view.name === 'record' && <Recorder onDone={() => setView({ name: 'videos' })} />}
-        {view.name === 'videoEntry' && (
+        {view.name === 'record' && videoMatch && (
+          <Recorder
+            title={`Match contre ${videoMatch.opponent}`}
+            onDone={() => setView({ name: 'match', id: videoMatch.id })}
+            onSaved={(videoId) => linkVideo(videoMatch.id, videoId)}
+          />
+        )}
+        {view.name === 'videoEntry' && videoMatch?.videoId && (
           <VideoEntry
-            videoId={view.videoId}
             match={videoMatch}
+            videoId={videoMatch.videoId}
             onChange={update}
-            onBack={() => setView(videoMatch ? { name: 'match', id: videoMatch.id } : { name: 'videos' })}
+            onBack={() => setView({ name: 'match', id: videoMatch.id })}
+            onDeleted={() => {
+              linkVideo(videoMatch.id, undefined);
+              setView({ name: 'match', id: videoMatch.id });
+            }}
           />
         )}
         {view.name === 'quiz' && <Quiz />}

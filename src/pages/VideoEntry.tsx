@@ -11,11 +11,13 @@ import type { VideoMeta } from '../videoStore';
 import type { Match } from '../types';
 
 interface Props {
+  /** Match dont on rejoue la vidéo (match.videoId) : les points y sont saisis. */
+  match: Match;
   videoId: string;
-  /** Match dans lequel saisir les points ; sans match, la vidéo est seulement lue. */
-  match?: Match;
   onChange: (m: Match) => void;
   onBack: () => void;
+  /** La vidéo a été supprimée (ou est introuvable) : le lien avec le match doit être retiré. */
+  onDeleted: () => void;
 }
 
 /** Plein écran réel (et paysage verrouillé quand c'est possible). Indisponible sur iPhone : l'overlay le remplace. */
@@ -52,10 +54,11 @@ function useFullscreen(ref: RefObject<HTMLElement | null>) {
  * Lecture plein écran avec saisie : la vidéo remplit l'écran (portrait comme paysage) et les boutons flottent
  * dessus. Adversaire à gauche, joueur du compte à droite, score en haut, contrôles en bas.
  */
-export function VideoEntry({ videoId, match, onChange, onBack }: Props) {
+export function VideoEntry({ match, videoId, onChange, onBack, onDeleted }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [meta, setMeta] = useState<VideoMeta | null>(null);
+  const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ui, setUi] = useState(true);
   const fullscreen = useFullscreen(root);
@@ -68,7 +71,7 @@ export function VideoEntry({ videoId, match, onChange, onBack }: Props) {
         const [m, blob] = await Promise.all([getVideoMeta(videoId), loadVideoBlob(videoId)]);
         if (cancelled) return;
         if (!m || !blob) {
-          setError('Vidéo introuvable.');
+          setMissing(true);
           return;
         }
         url = URL.createObjectURL(blob);
@@ -93,10 +96,58 @@ export function VideoEntry({ videoId, match, onChange, onBack }: Props) {
   );
 
   const remove = async () => {
-    if (!confirm("Supprimer cette vidéo de l'appareil ? Les points saisis sont conservés.")) return;
+    if (!confirm('Supprimer la vidéo de ce match ? Les points saisis sont conservés.')) return;
     await deleteVideo(videoId);
-    onBack();
+    onDeleted();
   };
+
+  if (missing || error || !src) {
+    return (
+      <div className="vfull" ref={root}>
+        <div className="vfull-msg">
+          <p>{missing ? "La vidéo de ce match n'existe plus sur cet appareil." : (error ?? 'Chargement de la vidéo…')}</p>
+          <button className="vf-btn" onClick={onBack}>← Retour au match</button>
+          {missing && (
+            <button className="vf-btn" onClick={onDeleted}>Retirer le lien avec la vidéo</button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <EntryOverlay
+      match={match}
+      onChange={onChange}
+      ui={ui}
+      setUi={setUi}
+      onBack={onBack}
+      onRemove={remove}
+      fullscreen={fullscreen}
+      root={root}
+      src={src}
+      duration={meta?.durationS || undefined}
+    />
+  );
+}
+
+interface OverlayProps {
+  match: Match;
+  onChange: (m: Match) => void;
+  ui: boolean;
+  setUi: (v: boolean) => void;
+  onBack: () => void;
+  onRemove: () => void;
+  fullscreen: ReturnType<typeof useFullscreen>;
+  root: RefObject<HTMLDivElement | null>;
+  src: string;
+  duration?: number;
+}
+
+/** Vidéo et calques de saisie flottants. */
+function EntryOverlay({ match, onChange, ui, setUi, onBack, onRemove, fullscreen, root, src, duration }: OverlayProps) {
+  const entry = useMatchEntry(match, onChange);
+  const hands = { me: match.myHand ?? 'right', opp: match.oppHand ?? 'right' } as const;
 
   const actions = (extra?: ReactNode) => (
     <div className="vf-actions">
@@ -107,127 +158,78 @@ export function VideoEntry({ videoId, match, onChange, onBack }: Props) {
         </button>
       )}
       <button className="vf-btn" onClick={() => setUi(false)} aria-label="Masquer les boutons">Masquer</button>
-      <button className="vf-btn danger" onClick={remove} aria-label="Supprimer la vidéo">Supprimer</button>
+      <button className="vf-btn danger" onClick={onRemove} aria-label="Supprimer la vidéo">Supprimer</button>
     </div>
   );
-
-  const restore = !ui && (
-    <button className="vf-btn vf-show" onClick={() => setUi(true)}>Afficher les boutons</button>
-  );
-
-  if (error || !src) {
-    return (
-      <div className="vfull" ref={root}>
-        <div className="vfull-msg">
-          <p>{error ?? 'Chargement de la vidéo…'}</p>
-          <button className="vf-btn" onClick={onBack}>← Retour</button>
-        </div>
-      </div>
-    );
-  }
-
-  const player = (overlay: ReactNode) => (
-    <div className="vfull" ref={root}>
-      <VideoPlayer src={src} knownDuration={meta?.durationS || undefined} controlsVisible={ui}>
-        {overlay}
-        {restore}
-      </VideoPlayer>
-    </div>
-  );
-
-  if (!match) {
-    return player(
-      ui && (
-        <div className="vf-top">
-          <button className="vf-btn" onClick={onBack}>← Retour</button>
-          <span className="vf-name">{meta?.name}</span>
-          {actions()}
-        </div>
-      ),
-    );
-  }
 
   return (
-    <EntryOverlay match={match} onChange={onChange} ui={ui} onBack={onBack} actions={actions} wrap={player} />
-  );
-}
+    <div className="vfull" ref={root}>
+      <VideoPlayer src={src} knownDuration={duration} controlsVisible={ui}>
+        {ui && (
+          <>
+            <div className="vf-top">
+              <button className="vf-btn" onClick={onBack}>← Retour</button>
+              <Scoreboard match={match} score={entry.score} current={entry.current} server={entry.server} />
+              {actions(
+                <button className="vf-btn" onClick={entry.undo} disabled={!match.rallies.length} aria-label="Annuler le dernier point">
+                  ↩
+                </button>,
+              )}
+            </div>
 
-interface OverlayProps {
-  match: Match;
-  onChange: (m: Match) => void;
-  ui: boolean;
-  onBack: () => void;
-  actions: (extra?: ReactNode) => ReactNode;
-  wrap: (overlay: ReactNode) => ReactNode;
-}
+            <p className="rotate-hint">Tourne le téléphone en paysage pour agrandir la vidéo</p>
 
-/** Calques de saisie flottants (nécessite un match : le hook de saisie en dépend). */
-function EntryOverlay({ match, onChange, ui, onBack, actions, wrap }: OverlayProps) {
-  const entry = useMatchEntry(match, onChange);
-  const hands = { me: match.myHand ?? 'right', opp: match.oppHand ?? 'right' } as const;
+            <div className="vf-side vf-left">
+              <p className="vf-title opp">{match.opponent}</p>
+              <QuickColumn
+                side="opp"
+                name={match.opponent}
+                disabled={entry.over}
+                onPreset={(p) => entry.addPreset('opp', p)}
+                onOther={() => entry.addPoint('opp', true)}
+              />
+            </div>
 
-  return wrap(
-    <>
-      {ui && (
-        <>
-          <div className="vf-top">
-            <button className="vf-btn" onClick={onBack}>← Retour</button>
-            <Scoreboard match={match} score={entry.score} current={entry.current} server={entry.server} />
-            {actions(
-              <button className="vf-btn" onClick={entry.undo} disabled={!match.rallies.length} aria-label="Annuler le dernier point">
-                ↩
-              </button>,
+            <div className="vf-side vf-right">
+              <p className="vf-title me">{match.me}</p>
+              <QuickColumn
+                side="me"
+                name={match.me}
+                disabled={entry.over}
+                onPreset={(p) => entry.addPreset('me', p)}
+                onOther={() => entry.addPoint('me', true)}
+              />
+            </div>
+
+            {entry.over && (
+              <p className="vf-over">
+                Match terminé : {entry.score.winner === 'me' ? 'victoire' : 'défaite'}
+              </p>
             )}
-          </div>
+          </>
+        )}
 
-          <p className="rotate-hint">Tourne le téléphone en paysage pour agrandir la vidéo</p>
+        {!ui && (
+          <button className="vf-btn vf-show" onClick={() => setUi(true)}>Afficher les boutons</button>
+        )}
 
-          <div className="vf-side vf-left">
-            <p className="vf-title opp">{match.opponent}</p>
-            <QuickColumn
-              side="opp"
-              name={match.opponent}
-              disabled={entry.over}
-              onPreset={(p) => entry.addPreset('opp', p)}
-              onOther={() => entry.addPoint('opp', true)}
+        {entry.editing && (
+          <div className="vf-detail">
+            <div className="detail-head">
+              <strong>
+                Détail du point ({entry.editing.winner === 'me' ? `pour ${match.me}` : `pour ${match.opponent}`})
+              </strong>
+              <button className="link" onClick={() => entry.setEditingId(null)}>Fermer</button>
+            </div>
+            <RallyDetail
+              rally={entry.editing}
+              hands={hands}
+              onPatch={(patch) => entry.updateRally(entry.editing!.id, patch)}
+              onDone={() => entry.setEditingId(null)}
             />
           </div>
-
-          <div className="vf-side vf-right">
-            <p className="vf-title me">{match.me}</p>
-            <QuickColumn
-              side="me"
-              name={match.me}
-              disabled={entry.over}
-              onPreset={(p) => entry.addPreset('me', p)}
-              onOther={() => entry.addPoint('me', true)}
-            />
-          </div>
-
-          {entry.over && (
-            <p className="vf-over">
-              Match terminé : {entry.score.winner === 'me' ? 'victoire' : 'défaite'}
-            </p>
-          )}
-        </>
-      )}
-
-      {entry.editing && (
-        <div className="vf-detail">
-          <div className="detail-head">
-            <strong>
-              Détail du point ({entry.editing.winner === 'me' ? `pour ${match.me}` : `pour ${match.opponent}`})
-            </strong>
-            <button className="link" onClick={() => entry.setEditingId(null)}>Fermer</button>
-          </div>
-          <RallyDetail
-            rally={entry.editing}
-            hands={hands}
-            onPatch={(patch) => entry.updateRally(entry.editing!.id, patch)}
-            onDone={() => entry.setEditingId(null)}
-          />
-        </div>
-      )}
-    </>,
+        )}
+      </VideoPlayer>
+    </div>
   );
 }

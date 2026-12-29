@@ -118,6 +118,17 @@ describe('import / export', () => {
     expect(() => mergeImport(createStore(), 'texte')).toThrow('Fichier invalide');
   });
 
+  it("n'exporte ni n'importe le lien avec la vidéo, qui reste sur l'appareil", () => {
+    const store = createStore([match('a', { videoId: 'v1' })]);
+    expect(buildExport(store).matches[0].videoId).toBeUndefined();
+    expect(buildExport(store, store.activeId).matches[0].videoId).toBeUndefined();
+    // la vidéo du match reste liée dans le store local
+    expect(store.matches[0].videoId).toBe('v1');
+
+    const res = mergeImport(createStore([match('x')]), [match('b', { videoId: 'v2' })]);
+    expect(res.store.matches.find((m) => m.id === 'b')?.videoId).toBeUndefined();
+  });
+
   it('exporte tout sans filtre', () => {
     const store = addAccount(createStore([match('a')]), 'Camille');
     expect(buildExport(store).accounts).toHaveLength(2);
