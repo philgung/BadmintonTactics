@@ -260,3 +260,4 @@ h3 { font-size: 1rem; margin: 20px 0 8px; color: var(--muted); text-transform: u
 
 .format { display: flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--muted); margin-top: 8px; }
 .format select { width: auto; padding: 6px 10px; }
+.format input[type='checkbox'] { width: auto; }

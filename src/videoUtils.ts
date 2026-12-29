@@ -27,17 +27,25 @@ export function estimateFps(deltas: number[], fallback = 30): number {
   return Math.min(120, Math.max(10, Math.round(1 / median)));
 }
 
-/** Premier format d'enregistrement pris en charge : MP4 d'abord (lecture et recherche fiables), puis WebM. */
-export function pickMimeType(isSupported: (type: string) => boolean): string {
-  const candidates = [
-    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-    'video/mp4',
-    'video/webm;codecs=vp9,opus',
-    'video/webm;codecs=vp8,opus',
-    'video/webm',
-  ];
+/**
+ * Premier format d'enregistrement pris en charge : MP4 d'abord (lecture et recherche fiables), puis WebM.
+ * Sans son, on choisit des formats vidéo seule pour ne pas déclarer de codec audio inutile.
+ */
+export function pickMimeType(isSupported: (type: string) => boolean, withAudio = true): string {
+  const candidates = withAudio
+    ? [
+        'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+        'video/mp4',
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm',
+      ]
+    : ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
   return candidates.find((c) => isSupported(c)) ?? '';
 }
+
+/** Débit audio demandé quand le son est enregistré (bits par seconde). */
+export const AUDIO_BITRATE = 96_000;
 
 export interface Quality {
   id: string;
@@ -57,6 +65,9 @@ export const QUALITIES: Quality[] = [
 export function mbPerMinute(bitrate: number): number {
   return Math.round((bitrate * 60) / 8 / 1_000_000);
 }
+
+/** Poids du son, en Mo par minute, avec une décimale. */
+export const audioMbPerMinute = () => Math.round(((AUDIO_BITRATE * 60) / 8 / 1_000_000) * 10) / 10;
 
 export function formatSize(bytes: number): string {
   if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1).replace('.', ',')} Go`;

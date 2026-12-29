@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  audioMbPerMinute,
   clampTime,
   estimateFps,
   extensionFor,
@@ -71,11 +72,15 @@ describe('enregistrement', () => {
     expect(pickMimeType((t) => t.startsWith('video/webm'))).toBe('video/webm;codecs=vp9,opus');
     expect(pickMimeType((t) => t === 'video/webm')).toBe('video/webm');
     expect(pickMimeType(() => false)).toBe('');
+    // sans son : formats vidéo seule, sans codec audio
+    expect(pickMimeType(() => true, false)).toBe('video/mp4;codecs=avc1.42E01E');
+    expect(pickMimeType((t) => t.startsWith('video/webm'), false)).toBe('video/webm;codecs=vp9');
   });
 
   it('estime le poids et formate les tailles', () => {
     expect(mbPerMinute(3_000_000)).toBe(23);
     expect(mbPerMinute(5_000_000)).toBe(38);
+    expect(audioMbPerMinute()).toBe(0.7);
     expect(formatSize(340_000_000)).toBe('340 Mo');
     expect(formatSize(1_250_000_000)).toBe('1,3 Go');
     expect(extensionFor('video/mp4;codecs=avc1')).toBe('mp4');

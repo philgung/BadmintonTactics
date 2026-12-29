@@ -8,7 +8,17 @@ import {
   requestPersistence,
   storageInfo,
 } from '../videoStore';
-import { formatSize, formatTime, mbPerMinute, pickMimeType, QUALITIES } from '../videoUtils';
+import {
+  AUDIO_BITRATE,
+  audioMbPerMinute,
+  formatSize,
+  formatTime,
+  mbPerMinute,
+  pickMimeType,
+  QUALITIES,
+} from '../videoUtils';
+
+const AUDIO_KEY = 'badminton-record-audio';
 
 type Phase = 'preview' | 'recording' | 'saving' | 'saved';
 type Facing = 'environment' | 'user';
@@ -40,6 +50,8 @@ export function Recorder({ title, onDone, onSaved }: RecorderProps) {
   const startedAt = useRef(0);
   const [quality, setQuality] = useState(QUALITIES[0].id);
   const [facing, setFacing] = useState<Facing>('environment');
+  // Sans son par défaut : un peu moins de place, et aucune demande d'accès au micro.
+  const [audio, setAudio] = useState(() => localStorage.getItem(AUDIO_KEY) === '1');
   const [phase, setPhase] = useState<Phase>('preview');
   const [error, setError] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -55,9 +67,12 @@ export function Recorder({ title, onDone, onSaved }: RecorderProps) {
     if (!supported || !secure) return;
     let cancelled = false;
     const video = { facingMode: facing, width: { ideal: q.width }, height: { ideal: q.height }, frameRate: { ideal: 30 } };
-    navigator.mediaDevices
-      .getUserMedia({ video, audio: true })
-      .catch(() => navigator.mediaDevices.getUserMedia({ video })) // micro refusé : on filme sans le son
+    const open = audio
+      ? navigator.mediaDevices
+          .getUserMedia({ video, audio: true })
+          .catch(() => navigator.mediaDevices.getUserMedia({ video })) // micro refusé : on filme sans le son
+      : navigator.mediaDevices.getUserMedia({ video });
+    open
       .then((stream) => {
         if (cancelled) {
           stream.getTracks().forEach((t) => t.stop());
@@ -78,7 +93,7 @@ export function Recorder({ title, onDone, onSaved }: RecorderProps) {
       streamRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     };
-  }, [supported, secure, facing, q.width, q.height]);
+  }, [supported, secure, facing, audio, q.width, q.height]);
 
   useEffect(() => {
     if (phase !== 'recording') return;
@@ -104,8 +119,13 @@ export function Recorder({ title, onDone, onSaved }: RecorderProps) {
       }
       await requestPersistence();
 
-      const mimeType = pickMimeType((t) => MediaRecorder.isTypeSupported(t));
-      const rec = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), videoBitsPerSecond: q.bitrate });
+      const hasAudio = stream.getAudioTracks().length > 0;
+      const mimeType = pickMimeType((t) => MediaRecorder.isTypeSupported(t), hasAudio);
+      const rec = new MediaRecorder(stream, {
+        ...(mimeType ? { mimeType } : {}),
+        videoBitsPerSecond: q.bitrate,
+        ...(hasAudio ? { audioBitsPerSecond: AUDIO_BITRATE } : {}),
+      });
       const label = new Date().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
       let meta = await createVideo(`${title} – ${label}`, rec.mimeType || mimeType || 'video/webm');
       let chain: Promise<void> = Promise.resolve();
@@ -207,8 +227,20 @@ export function Recorder({ title, onDone, onSaved }: RecorderProps) {
           </select>
         </label>
       </div>
+      <label className="format">
+        <input
+          type="checkbox"
+          checked={audio}
+          disabled={!idle}
+          onChange={(e) => {
+            setAudio(e.target.checked);
+            localStorage.setItem(AUDIO_KEY, e.target.checked ? '1' : '0');
+          }}
+        />
+        Enregistrer le son (+{audioMbPerMinute().toString().replace('.', ',')} Mo par minute)
+      </label>
       <p className="muted small">
-        Environ {mbPerMinute(q.bitrate)} Mo par minute, soit {formatSize(mbPerMinute(q.bitrate) * 45 * 1e6)} pour 45 minutes.
+        Environ {mbPerMinute(q.bitrate)} Mo par minute sans le son, soit {formatSize(mbPerMinute(q.bitrate) * 45 * 1e6)} pour 45 minutes.
         Garde l'écran allumé, l'app au premier plan et le téléphone branché pour un long match : l'enregistrement
         s'interrompt si l'app passe en arrière-plan ou en cas d'appel.
       </p>
