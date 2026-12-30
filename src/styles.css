@@ -373,3 +373,24 @@ h3 { font-size: 1rem; margin: 20px 0 8px; color: var(--muted); text-transform: u
 .icon-btn { background: none; border: none; color: var(--muted); padding: 10px 12px; display: grid; place-items: center; }
 .data-actions { margin: 18px 0; }
 .data-actions summary { color: var(--muted); font-size: .9rem; cursor: pointer; padding: 6px 0; }
+
+/* Paysage sur téléphone (écran bas) : tous les boutons de saisie doivent rester visibles. */
+@media (orientation: landscape) and (max-height: 520px) {
+  /* Saisie en direct : l'en-tête ne reste plus collé en haut, la barre du bas est basse et sur deux colonnes. */
+  .topbar { position: static; }
+  .app { max-width: none; }
+  .point-bar { gap: 6px; padding-top: 4px; margin-top: 6px; }
+  .point-bar .quick-col { grid-template-columns: repeat(2, 1fr); gap: 4px; }
+  .point-bar .quick-col .btn.other { grid-column: 1 / -1; }
+  .point-bar .btn.quick { padding: 6px 4px; font-size: .78rem; }
+  .point-bar .btn.quick .ql { white-space: normal; line-height: 1.1; text-align: left; }
+  .point-bar .btn.big { padding: 12px 8px; }
+  .len-row { gap: 4px; font-size: .75rem; flex-wrap: nowrap; justify-content: center; }
+
+  /* Saisie sur vidéo : colonnes serrées entre le score et les contrôles. */
+  .vf-left, .vf-right { top: calc(50px + env(safe-area-inset-top)); bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .vf-side { gap: 3px; }
+  .vf-side .quick-col { gap: 3px; }
+  .vf-side .btn.quick { padding: 3px 4px; font-size: .7rem; border-radius: 9px; }
+  .vf-title { font-size: .7rem; }
+}
