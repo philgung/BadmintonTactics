@@ -60,6 +60,12 @@ export function newRallyId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+/** Résultat d'un match : victoire, défaite, ou en cours. */
+export function matchOutcome(m: Match): 'win' | 'loss' | 'live' {
+  const winner = computeScore(m.rallies, m.setsToWin).winner;
+  return winner === 'me' ? 'win' : winner === 'opp' ? 'loss' : 'live';
+}
+
 export function matchResultLabel(m: Match): string {
   const s = computeScore(m.rallies, m.setsToWin);
   const sets = s.sets.filter((x) => x.me + x.opp > 0).map((x) => `${x.me}-${x.opp}`).join(' / ');

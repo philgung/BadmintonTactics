@@ -8,9 +8,9 @@ import {
   renameAccount,
   setAccountHand,
   setActive,
-} from './accounts';
-import type { Store } from './accounts';
-import { matchesAgainst } from './analysis';
+} from './data/accounts';
+import type { Store } from './data/accounts';
+import { matchesAgainst } from './domain/analysis';
 import { InstallHint } from './components/InstallHint';
 import { Accounts } from './pages/Accounts';
 import { LiveMatch } from './pages/LiveMatch';
@@ -23,9 +23,9 @@ import { Recorder } from './pages/Recorder';
 import { VideoAnalysis } from './pages/VideoAnalysis';
 import { VideoEntry } from './pages/VideoEntry';
 import { Videos } from './pages/Videos';
-import { exportData, loadStore, readImportFile, saveStore } from './storage';
-import { deleteVideo } from './videoStore';
-import type { Match } from './types';
+import { exportData, loadStore, readImportFile, saveStore } from './data/storage';
+import { deleteVideo } from './data/videoStore';
+import type { Match } from './domain/types';
 
 type View =
   | { name: 'list' }

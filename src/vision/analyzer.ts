@@ -1,6 +1,6 @@
 import { detectHits } from './audio';
+import type { Pt } from '../domain/court';
 import { makeProjector } from './geometry';
-import type { Pt } from './geometry';
 import { components, dilate, foreground, locatePlayers, medianBackground, rgbaToLuma } from './players';
 import type { Frame } from './players';
 import type { Sample } from './rallies';

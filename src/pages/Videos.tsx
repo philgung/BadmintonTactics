@@ -5,10 +5,10 @@ import {
   listVideos,
   requestPersistence,
   storageInfo,
-} from '../videoStore';
-import type { StorageInfo, VideoMeta } from '../videoStore';
-import { formatSize, formatTime } from '../videoUtils';
-import type { Match } from '../types';
+} from '../data/videoStore';
+import type { StorageInfo, VideoMeta } from '../data/videoStore';
+import { formatSize, formatTime } from '../utils/videoUtils';
+import type { Match } from '../domain/types';
 
 interface Props {
   /** Match auquel on veut associer une vidéo existante. */

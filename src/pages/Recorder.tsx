@@ -8,7 +8,7 @@ import {
   isVideoStorageAvailable,
   requestPersistence,
   storageInfo,
-} from '../videoStore';
+} from '../data/videoStore';
 import {
   AUDIO_BITRATE,
   audioMbPerMinute,
@@ -17,7 +17,7 @@ import {
   mbPerMinute,
   pickMimeType,
   QUALITIES,
-} from '../videoUtils';
+} from '../utils/videoUtils';
 
 const AUDIO_KEY = 'badminton-record-audio';
 

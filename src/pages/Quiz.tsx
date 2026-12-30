@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { SCENARIOS } from '../quiz';
+import { SCENARIOS } from '../domain/quiz';
 
 function shuffle<T>(arr: T[]): T[] {
   const a = [...arr];

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { clampTime, estimateFps, formatTime, stepTime } from '../videoUtils';
+import { clampTime, estimateFps, formatTime, stepTime } from '../utils/videoUtils';
 import { IconBack10, IconForward10, IconFrameNext, IconFramePrev, IconPause, IconPlay } from './Icons';
 
 interface Props {

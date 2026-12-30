@@ -1,5 +1,6 @@
-import type { MatchScore, SetScore } from '../scoring';
-import type { Match, Side } from '../types';
+import { isSingleSet } from '../domain/match';
+import type { MatchScore, SetScore } from '../domain/scoring';
+import type { Match, Side } from '../domain/types';
 
 interface Props {
   match: Match;
@@ -11,7 +12,7 @@ interface Props {
 
 /** Noms, sets, points du set en cours et service. */
 export function Scoreboard({ match, score, current, server }: Props) {
-  const single = match.setsToWin === 1;
+  const single = isSingleSet(match);
   return (
     <div className="scoreboard">
       <div className="player">

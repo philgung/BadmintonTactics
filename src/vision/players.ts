@@ -1,5 +1,5 @@
-import { insideCourt, NET_Y } from './geometry';
-import type { Pt } from './geometry';
+import { insideCourt, NET_Y } from '../domain/court';
+import type { Pt } from '../domain/court';
 
 /** Image en niveaux de gris, réduite (320 px de large environ). */
 export interface Frame {

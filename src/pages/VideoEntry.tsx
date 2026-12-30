@@ -13,11 +13,11 @@ import { QuickColumn } from '../components/QuickColumn';
 import { RallyDetail } from '../components/RallyDetail';
 import { Scoreboard } from '../components/Scoreboard';
 import { VideoPlayer } from '../components/VideoPlayer';
-import { isIos } from '../platform';
-import { useMatchEntry } from '../useMatchEntry';
-import { deleteVideo, getVideoMeta, loadVideoBlob } from '../videoStore';
-import type { VideoMeta } from '../videoStore';
-import type { Match } from '../types';
+import { isIos } from '../utils/platform';
+import { useMatchEntry } from '../hooks/useMatchEntry';
+import { deleteVideo, getVideoMeta, loadVideoBlob } from '../data/videoStore';
+import type { VideoMeta } from '../data/videoStore';
+import type { Match } from '../domain/types';
 
 interface Props {
   /** Match dont on rejoue la vidéo (match.videoId) : les points y sont saisis. */

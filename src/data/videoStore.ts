@@ -1,4 +1,4 @@
-import { newRallyId } from './scoring';
+import { newRallyId } from '../domain/scoring';
 
 /**
  * Stockage des vidéos dans l'espace privé de l'app (IndexedDB), séparé des matchs :

@@ -10,9 +10,9 @@ import {
   normalizeStore,
   renameAccount,
   setActive,
-} from './accounts';
-import { matchesAgainst, matchMetrics } from './analysis';
-import type { Match } from './types';
+} from '../../src/data/accounts';
+import { matchesAgainst, matchMetrics } from '../../src/domain/analysis';
+import type { Match } from '../../src/domain/types';
 
 const match = (id: string, extra: Partial<Match> = {}): Match => ({
   id,

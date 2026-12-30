@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { PRESETS, rallyFromPreset } from './presets';
-import { computeScore, matchResultLabel, setWinner } from './scoring';
-import { computeInsights, computeStats, lastHitterFor } from './stats';
-import type { Match, Rally, Side } from './types';
+import { PRESETS, rallyFromPreset } from '../../src/domain/presets';
+import { computeScore, matchResultLabel, setWinner } from '../../src/domain/scoring';
+import { computeInsights, computeStats, lastHitterFor } from '../../src/domain/stats';
+import type { Match, Rally, Side } from '../../src/domain/types';
 
 const rally = (winner: Side, extra: Partial<Rally> = {}): Rally => ({
   id: Math.random().toString(36),

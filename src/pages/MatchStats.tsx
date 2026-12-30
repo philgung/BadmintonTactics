@@ -1,6 +1,7 @@
-import { average, findRuns, matchMetrics, pct, pressureStats, previousMatches, serviceStats } from '../analysis';
+import { average, findRuns, matchMetrics, pct, pressureStats, previousMatches, serviceStats } from '../domain/analysis';
 import { Court } from '../components/Court';
-import { doublesInsights, isDoubles, playerBreakdown } from '../doubles';
+import { firstServerOf, setsToWinOf } from '../domain/match';
+import { doublesInsights, isDoubles, playerBreakdown } from '../domain/doubles';
 import {
   decisivePoints,
   deepInsights,
@@ -12,12 +13,12 @@ import {
   setPhases,
   shotReliability,
   SWING_POINTS,
-} from '../deepstats';
-import { colLabels, HAND_LABELS, sideBreakdown } from '../hand';
-import { computeScore } from '../scoring';
-import { computeInsights, computeStats } from '../stats';
-import { LENGTH_LABELS, SHOT_LABELS } from '../types';
-import type { Hand, Match, ShotType } from '../types';
+} from '../domain/deepstats';
+import { colLabels, HAND_LABELS, sideBreakdown } from '../domain/hand';
+import { computeScore } from '../domain/scoring';
+import { computeInsights, computeStats } from '../domain/stats';
+import { LENGTH_LABELS, SHOT_LABELS } from '../domain/types';
+import type { Hand, Match, ShotType } from '../domain/types';
 
 interface Props {
   match: Match;
@@ -31,7 +32,7 @@ export function MatchStats({ match, allMatches, onChange, onBack }: Props) {
   const score = computeScore(match.rallies, match.setsToWin);
   const stats = computeStats(match.rallies);
   const hands = { me: match.myHand ?? 'right', opp: match.oppHand ?? 'right' } as const;
-  const setsToWin = match.setsToWin ?? 2;
+  const setsToWin = setsToWinOf(match);
   const doubles = isDoubles(match);
   const allInsights = [
     ...computeInsights(stats, doubles ? null : hands),
@@ -64,7 +65,7 @@ export function MatchStats({ match, allMatches, onChange, onBack }: Props) {
     { label: 'Fautes adv.', v: sideBreakdown(stats.opp.errorZones, hands.opp) },
   ];
   const hasBreakdown = breakdown.some((b) => b.v.revers + b.v.centre + b.v.coupDroit > 0);
-  const service = serviceStats(match.rallies, match.firstServer);
+  const service = serviceStats(match.rallies, firstServerOf(match));
   const pressure = pressureStats(match.rallies);
   const runs = findRuns(match.rallies);
   const longest = (side: 'me' | 'opp') => Math.max(0, ...runs.filter((r) => r.side === side).map((r) => r.length));

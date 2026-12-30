@@ -1,7 +1,7 @@
-import { colLabels } from '../hand';
-import { lastHitterFor } from '../stats';
-import { LENGTH_LABELS, LENGTH_ORDER, SHOT_LABELS } from '../types';
-import type { Hand, Outcome, Rally, Roster, ShotType, Side } from '../types';
+import { colLabels } from '../domain/hand';
+import { lastHitterFor } from '../domain/stats';
+import { LENGTH_LABELS, LENGTH_ORDER, SHOT_LABELS } from '../domain/types';
+import type { Hand, Outcome, Rally, Roster, ShotType, Side } from '../domain/types';
 import { Court } from './Court';
 import { OutcomeIcon, ShotIcon } from './ShotIcons';
 

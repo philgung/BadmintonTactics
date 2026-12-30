@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { RallyDetail } from '../components/RallyDetail';
-import type { Match, Rally } from '../types';
+import type { Match, Rally } from '../domain/types';
 
 interface Props {
   match: Match;

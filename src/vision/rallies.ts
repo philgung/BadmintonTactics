@@ -1,7 +1,9 @@
-import { INTERVAL_POINTS, setWinner } from '../scoring';
-import type { RallyLength, Side } from '../types';
-import { insideCourt, opposite, spot } from './geometry';
-import type { Col, Pt } from './geometry';
+import { insideCourt, opposite, serviceCourt, spot } from '../domain/court';
+import type { Col, Pt } from '../domain/court';
+import { advanceFlow, endsSwapped, initialFlow } from '../domain/flow';
+import type { Flow } from '../domain/flow';
+import { lengthFromShots } from '../domain/rally';
+import type { RallyLength, Side } from '../domain/types';
 
 /**
  * Découpage de la vidéo en points, à partir de la position des deux joueurs (en cm sur le terrain) et des frappes.
@@ -160,11 +162,6 @@ export function rallyHits(hits: number[], start: number, limit: number): number 
   return n;
 }
 
-export function lengthFromHits(n: number): RallyLength | undefined {
-  if (n <= 0) return undefined;
-  return n <= 4 ? 'court' : n <= 9 ? 'moyen' : 'long';
-}
-
 export type Confidence = 'high' | 'medium' | 'low' | 'none';
 
 export interface DetectedPoint {
@@ -188,44 +185,6 @@ export interface AssignOptions {
   setsToWin: number;
 }
 
-interface State {
-  a: number;
-  b: number;
-  setsWon: { me: number; opp: number };
-  /** le joueur du compte est actuellement côté caméra */
-  meNear: boolean;
-  /** changement de côté déjà fait dans le set décisif */
-  swapped: boolean;
-  over: boolean;
-}
-
-/** Score et côtés après un point. Le serveur suivant est le gagnant ; il sert depuis la case de son score. */
-function advance(s: State, w: Side, setsToWin: number) {
-  const decider = s.setsWon.me === setsToWin - 1 && s.setsWon.opp === setsToWin - 1;
-  let a = s.a + (w === 'me' ? 1 : 0);
-  let b = s.b + (w === 'opp' ? 1 : 0);
-  const setsWon = { ...s.setsWon };
-  let meNear = s.meNear;
-  let swapped = s.swapped;
-  let over = false;
-  let serverScore = w === 'me' ? a : b;
-  const setW = setWinner(a, b);
-  if (setW) {
-    setsWon[setW] += 1;
-    over = setsWon[setW] >= setsToWin;
-    a = 0;
-    b = 0;
-    meNear = !meNear;
-    swapped = false;
-    serverScore = 0;
-  } else if (decider && !swapped && Math.max(a, b) >= INTERVAL_POINTS) {
-    meNear = !meNear;
-    swapped = true;
-  }
-  const next: State = { a, b, setsWon, meNear, swapped, over };
-  return { next, serverNear: w === 'me' ? meNear : !meNear, serverScore };
-}
-
 /**
  * Attribue un gagnant à chaque échange. Pour chacun, on essaie les deux hypothèses (« moi » ou « adversaire » a
  * gagné) et on compare à la pose suivante :
@@ -238,7 +197,7 @@ export function assignPoints(
   hits: number[],
   opts: AssignOptions,
 ): { points: DetectedPoint[]; ignored: number } {
-  let state: State = { a: 0, b: 0, setsWon: { me: 0, opp: 0 }, meNear: opts.meNearAtStart, swapped: false, over: false };
+  let state: Flow = initialFlow();
   let server: Side = opts.firstServer;
   const points: DetectedPoint[] = [];
   let ignored = 0;
@@ -252,7 +211,7 @@ export function assignPoints(
     const nextPose = poses[k + 1];
     const limit = nextPose ? nextPose.start : start + 60;
     const count = rallyHits(hits, start, limit);
-    const base = { index: k, start, end: nextPose ? nextPose.start : start, hits: count, length: lengthFromHits(count) };
+    const base = { index: k, start, end: nextPose ? nextPose.start : start, hits: count, length: lengthFromShots(count) };
 
     if (!nextPose) {
       points.push({ ...base, winner: null, confidence: 'none' });
@@ -261,9 +220,12 @@ export function assignPoints(
 
     const depth = serverByDepth(nextPose);
     const evaluate = (w: Side) => {
-      const { next, serverNear, serverScore } = advance(state, w, opts.setsToWin);
+      const { next, serverScore } = advanceFlow(state, w, opts.setsToWin);
+      // le joueur du compte est côté caméra au départ, sauf si les côtés ont changé un nombre impair de fois
+      const meNear = opts.meNearAtStart !== endsSwapped(next);
+      const serverNear = w === 'me' ? meNear : !meNear;
       const own: Col = serverNear ? 'right' : 'left';
-      const serverCol: Col = serverScore % 2 === 0 ? own : opposite(own);
+      const serverCol: Col = serviceCourt(serverScore) === 'right' ? own : opposite(own);
       const expectedNearCol: Col = serverNear ? serverCol : opposite(serverCol);
       const lat = nextPose.nearCol === expectedNearCol ? 1 : -1;
       const dep = depth === null ? 0 : (depth === 'near') === serverNear ? 1 : -1;

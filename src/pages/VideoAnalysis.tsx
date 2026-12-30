@@ -1,29 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
-import { computeScore } from '../scoring';
+import { firstServerOf, setsToWinOf } from '../domain/match';
+import { computeScore } from '../domain/scoring';
 import { analyzeVideo, frameAt } from '../vision/analyzer';
 import type { AnalysisResult } from '../vision/analyzer';
 import {
-  CORNER_NAMES,
+  CENTER_X,
   COURT_L,
   COURT_W,
   NET_Y,
   SHORT_SERVICE,
   SINGLES_X0,
   SINGLES_X1,
-  CENTER_X,
-  makeProjector,
-  validCorners,
-} from '../vision/geometry';
-import type { Pt } from '../vision/geometry';
+} from '../domain/court';
+import type { Pt } from '../domain/court';
+import { CORNER_NAMES, makeProjector, validCorners } from '../vision/geometry';
 import { toRallies } from '../vision/importPoints';
 import type { Edit } from '../vision/importPoints';
 import { assignPoints, findPoses } from '../vision/rallies';
 import type { Confidence } from '../vision/rallies';
-import { LENGTH_SHORT } from '../types';
-import type { Match, Side } from '../types';
-import { formatTime } from '../videoUtils';
-import { getVideoMeta, loadVideoBlob } from '../videoStore';
+import { LENGTH_SHORT } from '../domain/types';
+import type { Match, Side } from '../domain/types';
+import { formatTime } from '../utils/videoUtils';
+import { getVideoMeta, loadVideoBlob } from '../data/videoStore';
 
 interface Props {
   match: Match;
@@ -70,8 +69,8 @@ export function VideoAnalysis({ match, videoId, onChange, onBack }: Props) {
   const [edits, setEdits] = useState<Record<number, Edit>>({});
   const abort = useRef<AbortController | null>(null);
 
-  const setsToWin = match.setsToWin ?? 2;
-  const firstServer: Side = match.firstServer ?? 'me';
+  const setsToWin = setsToWinOf(match);
+  const firstServer: Side = firstServerOf(match);
 
   useEffect(() => {
     let cancelled = false;

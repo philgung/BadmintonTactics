@@ -1,6 +1,6 @@
 import { buildExport, createStore, goalKey, normalizeStore } from './accounts';
 import type { Store } from './accounts';
-import type { Match } from './types';
+import type { Match } from '../domain/types';
 
 /** Ancien format : liste de matchs, sans notion de compte. Conservé tel quel comme sauvegarde. */
 const KEY_V1 = 'badminton-tactics:matches:v1';

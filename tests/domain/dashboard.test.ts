@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildDashboard, WINDOW } from './dashboard';
-import type { Match, Rally, Side } from './types';
+import { buildDashboard, WINDOW } from '../../src/domain/dashboard';
+import type { Match, Rally, Side } from '../../src/domain/types';
 
 const r = (winner: Side, extra: Partial<Rally> = {}): Rally => ({ id: Math.random().toString(36), set: 1, winner, at: 0, ...extra });
 const seq = (s: string) => [...s].map((c) => r(c === 'M' ? 'me' : 'opp'));

@@ -1,4 +1,4 @@
-import type { Zone } from '../types';
+import type { Zone } from '../domain/types';
 
 interface Props {
   /** Grille de comptes [ligne][colonne] pour une carte de chaleur. */

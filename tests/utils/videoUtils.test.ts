@@ -9,7 +9,7 @@ import {
   mbPerMinute,
   pickMimeType,
   stepTime,
-} from './videoUtils';
+} from '../../src/utils/videoUtils';
 
 describe('temps', () => {
   it('formate les durées en m:ss', () => {

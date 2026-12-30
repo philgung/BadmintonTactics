@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { detectHits } from './audio';
-import { makeProjector, spot, validCorners } from './geometry';
-import type { Col, Pt } from './geometry';
-import { components, dilate, foreground, locatePlayers, medianBackground } from './players';
-import type { Frame } from './players';
-import { toRallies } from './importPoints';
-import { assignPoints, findPoses, lengthFromHits, rallyHits, serverByDepth } from './rallies';
-import type { Pose, Sample } from './rallies';
+import { detectHits } from '../../src/vision/audio';
+import type { Col, Pt } from '../../src/domain/court';
+import { makeProjector, validCorners } from '../../src/vision/geometry';
+import { components, dilate, foreground, locatePlayers, medianBackground } from '../../src/vision/players';
+import type { Frame } from '../../src/vision/players';
+import { toRallies } from '../../src/vision/importPoints';
+import { assignPoints, findPoses, rallyHits, serverByDepth } from '../../src/vision/rallies';
+import type { Pose, Sample } from '../../src/vision/rallies';
 
 // Coins vus d'une caméra placée derrière le terrain : proche gauche, proche droit, lointain droit, lointain gauche.
 const CORNERS: Pt[] = [
@@ -41,11 +41,6 @@ describe('géométrie', () => {
     expect(validCorners(CORNERS)).toBe(true);
     expect(validCorners([CORNERS[1], CORNERS[0], CORNERS[3], CORNERS[2]])).toBe(false);
     expect(validCorners([CORNERS[0], CORNERS[2], CORNERS[1], CORNERS[3]])).toBe(false);
-  });
-
-  it('situe un point : moitié, colonne et distance au filet', () => {
-    expect(spot({ x: 100, y: 400 })).toEqual({ end: 'near', col: 'left', depth: 270 });
-    expect(spot({ x: 500, y: 900 })).toEqual({ end: 'far', col: 'right', depth: 230 });
   });
 });
 
@@ -111,13 +106,6 @@ describe('durée de l’échange', () => {
     expect(rallyHits(hits, 10, 29)).toBe(5);
     expect(rallyHits(hits, 30, 40)).toBe(2);
     expect(rallyHits([20], 10, 40)).toBe(0);
-  });
-
-  it('classe en court, moyen, long', () => {
-    expect(lengthFromHits(0)).toBeUndefined();
-    expect(lengthFromHits(4)).toBe('court');
-    expect(lengthFromHits(5)).toBe('moyen');
-    expect(lengthFromHits(10)).toBe('long');
   });
 });
 

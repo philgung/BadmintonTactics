@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { HAND_LABELS } from '../hand';
-import type { Store } from '../accounts';
-import type { Hand } from '../types';
+import { HAND_LABELS } from '../domain/hand';
+import type { Store } from '../data/accounts';
+import type { Hand } from '../domain/types';
 
 interface Props {
   store: Store;

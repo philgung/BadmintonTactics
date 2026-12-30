@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectIos } from './platform';
+import { detectIos } from '../../src/utils/platform';
 
 describe('détection iOS', () => {
   it('reconnaît iPhone et iPad', () => {

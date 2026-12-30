@@ -14,7 +14,7 @@ Web app installable sur téléphone (PWA) pour analyser tes matchs de badminton 
 - **Main de jeu** : droitier ou gaucher pour toi et pour l'adversaire (mémorisée par adversaire). Les zones sont lues en côté revers / coup droit : libellés sous la grille de saisie, tableau « Revers / coup droit » dans l'analyse, conseils (« son revers est sur ta droite », revers fragile) et indication de visée pendant le match.
 - **Fiche adversaire** : bilan et conseils tirés des matchs précédents contre le même adversaire (même nom), affichés à la création et pendant le match.
 - **Analyse** : points gagnés et perdus, gagnants et fautes par type de coup, cartes de chaleur des zones, conseils tactiques générés à partir des statistiques, notes libres.
-- **Quiz tactique** : situations de jeu en simple et en double, avec l'explication de chaque choix. Les situations sont dans `src/quiz.ts`, tu peux en ajouter.
+- **Quiz tactique** : situations de jeu en simple et en double, avec l'explication de chaque choix. Les situations sont dans `src/domain/quiz.ts`, tu peux en ajouter.
 - **Comptes** : un compte par joueur dont on saisit les matchs (soi-même, un ami, un élève…). Chaque compte a ses matchs, ses adversaires, ses statistiques, sa progression et son objectif. Changement de compte depuis le sélecteur en haut de l'écran ; création, renommage et suppression depuis ⚙. Locaux à l'appareil, sans connexion. Les données d'avant les comptes sont migrées automatiquement dans un premier compte.
 - **Vidéo** : chaque match peut avoir une vidéo, filmée directement dans l'application depuis l'écran du match (caméra du navigateur, 720p ou 1080p, son facultatif (désactivé par défaut pour gagner de la place), écriture par morceaux dans l'espace privé de l'app via IndexedDB, stockage persistant demandé), ou choisie parmi les vidéos de l'appareil non associées. La vidéo se supprime à tout moment depuis le match, et avec le match ou son compte. « Saisie sur vidéo » (depuis un match) rejoue la vidéo en plein écran, en portrait comme en paysage, avec des boutons flottants : score en haut, boutons Express de l'adversaire à gauche et du joueur du compte à droite, contrôles en bas (lecture/pause, ±10 s, image par image, vitesse). Les boutons se masquent pour voir la vidéo seule ; plein écran réel avec verrouillage en paysage sur Android. Fonctionne sur Android et iOS (Safari 14.3 ou plus récent) ; sur iPhone, installe l'app sur l'écran d'accueil, sinon iOS efface les données après 7 jours sans visite. La caméra exige HTTPS (ou localhost) ; les vidéos ne font pas partie de l'export JSON (le lien avec le match n'est pas exporté non plus).
 - **Données** : stockées sur le téléphone (localStorage). Export (compte actif ou tout) et import en JSON depuis l'écran Matchs ; l'import fusionne sans rien écraser et accepte l'ancien format.
@@ -81,6 +81,24 @@ public/            manifest PWA, icône, service worker
 
 - Analyse vidéo : importer une vidéo et étiqueter les points avec un horodatage.
 - Fiches adversaires : regrouper les stats de tous les matchs contre un même joueur.
-- Saisie plus fine en double (quel joueur de la paire a joué le coup).
 - Synchronisation entre appareils (Supabase ou autre backend).
 - Conseils générés par IA à partir de l'historique.
+
+## Structure du projet
+
+```
+src/
+  domain/      toutes les règles et calculs de badminton, sans React ni navigateur :
+               types, score (sets, écart, plafond), déroulement (côtés, pause), terrain (dimensions, case de service),
+               création de match, échange (durée), stats, analyses, double, main de jeu, présélections, tableau de bord, quiz
+  data/        comptes, stockage local (localStorage), stockage des vidéos (IndexedDB)
+  vision/      analyse de la vidéo sur l'appareil (caméra, positions, son) ; s'appuie sur les règles de `domain`
+  hooks/       logique de saisie partagée par les écrans
+  utils/       outils sans lien avec le badminton (plateforme, vidéo)
+  components/  éléments d'interface réutilisables
+  pages/       écrans de l'application
+tests/         tous les tests, dans la même arborescence (domain, data, vision, utils)
+```
+
+Dépendances : `domain` ne dépend de rien d'autre ; `data`, `vision`, `hooks` et `utils` peuvent utiliser `domain` ;
+seuls `components`, `pages` et `App` utilisent React.

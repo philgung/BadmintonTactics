@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import type { Account } from '../accounts';
-import { matchesAgainst } from '../analysis';
-import { HAND_LABELS } from '../hand';
-import { newRallyId } from '../scoring';
-import type { Hand, Match, Roster, SetsToWin, Side } from '../types';
+import type { Account } from '../data/accounts';
+import { matchesAgainst } from '../domain/analysis';
+import { HAND_LABELS } from '../domain/hand';
+import { newDoublesMatch, newSinglesMatch, pairLabel } from '../domain/match';
+import type { Hand, Match, Roster, SetsToWin, Side } from '../domain/types';
 import { OpponentCard } from './OpponentCard';
 
 interface Props {
@@ -13,9 +13,6 @@ interface Props {
   onCreate: (m: Match) => void;
   onCancel: () => void;
 }
-
-/** Nom d'équipe : les deux noms, dans l'ordre alphabétique pour retrouver la même paire d'un match à l'autre. */
-const pairLabel = (a: string, b: string) => [a, b].sort((x, y) => x.localeCompare(y, 'fr')).join(' / ');
 
 /** Formulaire de création d'un match, affiché à la demande. */
 export function NewMatchForm({ account, matches, onCreate, onCancel }: Props) {
@@ -55,22 +52,21 @@ export function NewMatchForm({ account, matches, onCreate, onCancel }: Props) {
   const [editOppHand, setEditOppHand] = useState(false);
   const oppHandKnown = rememberedOppHand !== undefined && !editOppHand;
 
-  const create = () => {
-    const base = { id: newRallyId(), date: new Date().toISOString(), discipline, setsToWin, myHand, rallies: [], finished: false };
-    if (!doubles) {
-      onCreate({ ...base, me: account.name, opponent: opponent.trim() || 'Adversaire', firstServer, oppHand });
-      return;
-    }
-    onCreate({
-      ...base,
-      me: `${names.me[0]} / ${names.me[1]}`,
-      opponent: pairLabel(names.opp[0], names.opp[1]),
-      players: names,
-      firstServer: servingSide,
-      firstServerIdx: Number(server[server.length - 1]) as 0 | 1,
-      firstReceiverIdx: receiverIdx,
-    });
-  };
+  const create = () =>
+    onCreate(
+      doubles
+        ? newDoublesMatch({
+            me: account.name,
+            discipline: discipline as 'double' | 'mixte',
+            players: names,
+            firstServer: servingSide,
+            firstServerIdx: Number(server[server.length - 1]) as 0 | 1,
+            firstReceiverIdx: receiverIdx,
+            setsToWin,
+            myHand,
+          })
+        : newSinglesMatch({ me: account.name, opponent, firstServer, oppHand, setsToWin, myHand }),
+    );
 
   return (
     <div className="card">

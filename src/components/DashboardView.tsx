@@ -1,6 +1,6 @@
 import { LineChart } from './LineChart';
-import type { Dashboard } from '../dashboard';
-import { SHOT_LABELS } from '../types';
+import type { Dashboard } from '../domain/dashboard';
+import { SHOT_LABELS } from '../domain/types';
 
 interface KpiProps {
   label: string;

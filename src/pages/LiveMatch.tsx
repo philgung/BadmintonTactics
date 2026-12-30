@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { aimHint, HAND_LABELS } from '../hand';
+import { aimHint, HAND_LABELS } from '../domain/hand';
 import { IconList, IconPlus, IconUndo, IconZap } from '../components/Icons';
 import { OpponentCard } from '../components/OpponentCard';
 import { QuickColumn } from '../components/QuickColumn';
 import { RallyDetail } from '../components/RallyDetail';
 import { Scoreboard } from '../components/Scoreboard';
-import { isDoubles, playerName } from '../doubles';
-import { computeScore, DEFAULT_SETS_TO_WIN, INTERVAL_POINTS, isInterval } from '../scoring';
-import { useMatchEntry } from '../useMatchEntry';
-import { LENGTH_ORDER, LENGTH_SHORT } from '../types';
-import type { Match, SetsToWin } from '../types';
+import { isDoubles, playerName } from '../domain/doubles';
+import { setsToWinOf } from '../domain/match';
+import { computeScore, INTERVAL_POINTS, isInterval } from '../domain/scoring';
+import { useMatchEntry } from '../hooks/useMatchEntry';
+import { LENGTH_ORDER, LENGTH_SHORT } from '../domain/types';
+import type { Match, SetsToWin } from '../domain/types';
 
 interface Props {
   match: Match;
@@ -62,7 +63,7 @@ export function LiveMatch({
   const hands = { me: match.myHand ?? 'right', opp: match.oppHand ?? 'right' } as const;
   const doubles = isDoubles(match);
 
-  const setsToWin = match.setsToWin ?? DEFAULT_SETS_TO_WIN;
+  const setsToWin = setsToWinOf(match);
   // Passer à 1 set n'est possible que si aucun point n'a été joué au-delà du premier set.
   const canSwitchToOneSet = match.rallies.every((r) => r.set === 1);
   const chooseFormat = (value: SetsToWin) => {

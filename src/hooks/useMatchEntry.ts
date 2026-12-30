@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { nextServer } from './analysis';
-import { isDoubles, serveStates } from './doubles';
-import { rallyFromPreset } from './presets';
-import type { Preset } from './presets';
-import { computeScore, newRallyId } from './scoring';
-import { lastHitterFor } from './stats';
-import type { Match, Rally, RallyLength, Side } from './types';
+import { nextServer } from '../domain/analysis';
+import { isDoubles, serveStates } from '../domain/doubles';
+import { rallyFromPreset } from '../domain/presets';
+import type { Preset } from '../domain/presets';
+import { computeScore, newRallyId } from '../domain/scoring';
+import { lastHitterFor } from '../domain/stats';
+import type { Match, Rally, RallyLength, Side } from '../domain/types';
 
 /** Logique de saisie des points, partagée par le direct et la saisie sur vidéo. */
 export function useMatchEntry(match: Match, onChange: (m: Match) => void) {

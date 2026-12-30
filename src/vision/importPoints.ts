@@ -1,5 +1,5 @@
-import { newRallyId, setWinner } from '../scoring';
-import type { Rally, Side } from '../types';
+import { newRallyId, setWinner } from '../domain/scoring';
+import type { Rally, Side } from '../domain/types';
 import type { DetectedPoint } from './rallies';
 
 /** Corrections de l'utilisateur sur un point proposé. */

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Outcome, ShotType } from '../types';
+import type { Outcome, ShotType } from '../domain/types';
 import { IconStar, IconXCircle, IconZap, Svg } from './Icons';
 
 /**

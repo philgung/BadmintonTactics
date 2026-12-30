@@ -1,21 +1,10 @@
-/**
- * Géométrie du terrain. Les points « image » sont normalisés (0 à 1, origine en haut à gauche). Les points
- * « terrain » sont en cm : x de gauche à droite tel que la caméra les voit, y de la ligne de fond proche (0)
- * à la ligne de fond lointaine (1340). Le filet est à y = 670.
- */
-export interface Pt {
-  x: number;
-  y: number;
-}
+import { COURT_L, COURT_W } from '../domain/court';
+import type { Pt } from '../domain/court';
 
-export const COURT_W = 610;
-export const COURT_L = 1340;
-export const NET_Y = COURT_L / 2;
-export const CENTER_X = COURT_W / 2;
-/** Marges latérales du simple (46 cm de chaque côté) et distance filet - ligne de service courte. */
-export const SINGLES_X0 = 46;
-export const SINGLES_X1 = COURT_W - 46;
-export const SHORT_SERVICE = 198;
+/**
+ * Projection entre l'image de la caméra et le terrain. Les points « image » sont normalisés (0 à 1, origine en haut
+ * à gauche). Les dimensions du terrain et les règles de placement sont dans `domain/court`.
+ */
 
 /** Ordre des 4 coins à pointer sur l'image (coins extérieurs du terrain de double). */
 export const CORNER_NAMES = ['coin proche gauche', 'coin proche droit', 'coin lointain droit', 'coin lointain gauche'];
@@ -109,27 +98,3 @@ export function makeProjector(corners: Pt[]): Projector | null {
   if (!forward || !backward) return null;
   return { toCourt: (p) => project(forward, p), toImage: (p) => project(backward, p) };
 }
-
-export type End = 'near' | 'far';
-export type Col = 'left' | 'right';
-
-export interface Spot {
-  /** moitié de terrain, côté caméra (near) ou côté opposé (far) */
-  end: End;
-  /** colonne vue de la caméra, de part et d'autre de la ligne médiane */
-  col: Col;
-  /** distance au filet, en cm */
-  depth: number;
-}
-
-export function spot(p: Pt): Spot {
-  const end: End = p.y < NET_Y ? 'near' : 'far';
-  return { end, col: p.x < CENTER_X ? 'left' : 'right', depth: Math.abs(p.y - NET_Y) };
-}
-
-/** Point dans le terrain de double, élargi de `margin` cm. */
-export function insideCourt(p: Pt, margin = 0): boolean {
-  return p.x >= -margin && p.x <= COURT_W + margin && p.y >= -margin && p.y <= COURT_L + margin;
-}
-
-export const opposite = (c: Col): Col => (c === 'left' ? 'right' : 'left');

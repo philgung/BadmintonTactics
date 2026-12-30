@@ -1,5 +1,5 @@
-import { newRallyId } from './scoring';
-import type { Hand, Match } from './types';
+import { newRallyId } from '../domain/scoring';
+import type { Hand, Match } from '../domain/types';
 
 /** Un compte = un joueur dont on saisit les matchs. Local à l'appareil, sans connexion. */
 export interface Account {

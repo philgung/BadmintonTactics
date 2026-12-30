@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { isIos, isStandalone } from '../platform';
+import { isIos, isStandalone } from '../utils/platform';
 
 const KEY = 'badminton-ios-hint-dismissed';
 

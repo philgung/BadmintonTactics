@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { LineChart } from '../components/LineChart';
-import { goalKey } from '../accounts';
-import { metricsHistory } from '../analysis';
-import { byDiscipline, byFormat, byOppHand, contextBreakdown } from '../deepstats';
-import type { ContextRow } from '../deepstats';
-import type { Goal } from '../analysis';
-import { SHOT_LABELS } from '../types';
-import type { Match, ShotType } from '../types';
+import { goalKey } from '../data/accounts';
+import { metricsHistory } from '../domain/analysis';
+import { byDiscipline, byFormat, byOppHand, contextBreakdown } from '../domain/deepstats';
+import type { ContextRow } from '../domain/deepstats';
+import type { Goal } from '../domain/analysis';
+import { SHOT_LABELS } from '../domain/types';
+import type { Match, ShotType } from '../domain/types';
 
 const SHOTS = Object.keys(SHOT_LABELS) as ShotType[];
 

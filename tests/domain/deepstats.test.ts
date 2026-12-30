@@ -12,9 +12,9 @@ import {
   setMargins,
   setPhases,
   shotReliability,
-} from './deepstats';
-import { computeStats } from './stats';
-import type { Match, Rally, Side } from './types';
+} from '../../src/domain/deepstats';
+import { computeStats } from '../../src/domain/stats';
+import type { Match, Rally, Side } from '../../src/domain/types';
 
 const r = (winner: Side, extra: Partial<Rally> = {}): Rally => ({
   id: Math.random().toString(36),

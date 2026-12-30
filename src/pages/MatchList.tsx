@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
-import type { Account } from '../accounts';
+import type { Account } from '../data/accounts';
 import { DashboardView } from '../components/DashboardView';
 import { IconPlus, IconTrash } from '../components/Icons';
 import { NewMatchForm } from '../components/NewMatchForm';
-import { buildDashboard } from '../dashboard';
-import { computeScore, matchResultLabel } from '../scoring';
-import type { Match } from '../types';
+import { buildDashboard } from '../domain/dashboard';
+import { isSingleSet } from '../domain/match';
+import { matchOutcome, matchResultLabel } from '../domain/scoring';
+import type { Match } from '../domain/types';
 
 type DisciplineFilter = 'all' | Match['discipline'];
 const DISCIPLINES: { value: Match['discipline']; label: string }[] = [
@@ -29,12 +30,6 @@ interface Props {
 
 /** Nombre de matchs affichés avant « Voir tout ». */
 const RECENT = 5;
-
-/** Résultat d'un match pour la pastille : V, D, ou en cours. */
-function outcomeOf(m: Match): 'win' | 'loss' | 'live' {
-  const winner = computeScore(m.rallies, m.setsToWin).winner;
-  return winner === 'me' ? 'win' : winner === 'opp' ? 'loss' : 'live';
-}
 
 const BADGE = { win: 'V', loss: 'D', live: '…' } as const;
 
@@ -100,7 +95,7 @@ export function MatchList({ account, matches, onOpen, onCreate, onDelete, onProg
           <h3>Derniers matchs</h3>
           <ul className="match-list">
             {shown.map((m) => {
-              const o = outcomeOf(m);
+              const o = matchOutcome(m);
               return (
                 <li key={m.id} className="match-item">
                   <button className="match-open" onClick={() => onOpen(m.id)}>
@@ -110,7 +105,7 @@ export function MatchList({ account, matches, onOpen, onCreate, onDelete, onProg
                       <span className="muted small">
                         {new Date(m.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} ·{' '}
                         {m.discipline}
-                        {m.setsToWin === 1 ? ' · 1 set' : ''}
+                        {isSingleSet(m) ? ' · 1 set' : ''}
                       </span>
                     </span>
                     <span className="match-score">{matchResultLabel(m)}</span>

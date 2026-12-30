@@ -1,8 +1,8 @@
 import { IconPlus } from './Icons';
 import { OutcomeIcon, ShotIcon } from './ShotIcons';
-import { PRESETS } from '../presets';
-import type { Preset } from '../presets';
-import type { Side } from '../types';
+import { PRESETS } from '../domain/presets';
+import type { Preset } from '../domain/presets';
+import type { Side } from '../domain/types';
 
 interface Props {
   side: Side;

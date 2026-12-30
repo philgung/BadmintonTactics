@@ -1,7 +1,7 @@
-import { summarizeOpponent } from '../analysis';
-import { aimHint, HAND_LABELS } from '../hand';
-import { computeInsights } from '../stats';
-import type { Match } from '../types';
+import { summarizeOpponent } from '../domain/analysis';
+import { aimHint, HAND_LABELS } from '../domain/hand';
+import { computeInsights } from '../domain/stats';
+import type { Match } from '../domain/types';
 
 interface Props {
   name: string;
