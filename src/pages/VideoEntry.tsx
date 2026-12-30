@@ -252,6 +252,7 @@ function EntryOverlay({ match, onChange, ui, setUi, onBack, onRemove, fullscreen
             <RallyDetail
               rally={entry.editing}
               hands={hands}
+              players={match.players}
               onPatch={(patch) => entry.updateRally(entry.editing!.id, patch)}
               onDone={() => entry.setEditingId(null)}
             />

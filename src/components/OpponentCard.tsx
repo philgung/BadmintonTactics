@@ -8,14 +8,16 @@ interface Props {
   /** Matchs précédents contre cet adversaire. */
   history: Match[];
   defaultOpen?: boolean;
+  /** Affiche la main de jeu et le conseil qui va avec (simple uniquement). */
+  showHand?: boolean;
 }
 
 /** Fiche adversaire : bilan et conseils tirés des matchs précédents. */
-export function OpponentCard({ name, history, defaultOpen = false }: Props) {
+export function OpponentCard({ name, history, defaultOpen = false, showHand = true }: Props) {
   if (!history.length) return null;
   const s = summarizeOpponent(history);
   const rate = s.pointsTotal ? Math.round((100 * s.pointsWon) / s.pointsTotal) : 0;
-  const insights = computeInsights(s.stats, s.hands).slice(0, 4);
+  const insights = computeInsights(s.stats, showHand ? s.hands : null).slice(0, 4);
 
   return (
     <details className="card opponent" open={defaultOpen}>
@@ -25,9 +27,11 @@ export function OpponentCard({ name, history, defaultOpen = false }: Props) {
           {' '}· {s.matches} match(s) : {s.wins} V / {s.losses} D · {rate} % des points
         </span>
       </summary>
-      <p className="small">
-        {name} est {HAND_LABELS[s.hands.opp]} : {aimHint(s.hands.opp)}
-      </p>
+      {showHand && (
+        <p className="small">
+          {name} est {HAND_LABELS[s.hands.opp]} : {aimHint(s.hands.opp)}
+        </p>
+      )}
       <ul className="insights">
         {insights.map((i, k) => (
           <li key={k} className={`insight ${i.tone}`}>{i.text}</li>

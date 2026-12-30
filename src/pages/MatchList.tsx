@@ -7,6 +7,13 @@ import { buildDashboard } from '../dashboard';
 import { computeScore, matchResultLabel } from '../scoring';
 import type { Match } from '../types';
 
+type DisciplineFilter = 'all' | Match['discipline'];
+const DISCIPLINES: { value: Match['discipline']; label: string }[] = [
+  { value: 'simple', label: 'Simple' },
+  { value: 'double', label: 'Double' },
+  { value: 'mixte', label: 'Mixte' },
+];
+
 interface Props {
   /** Compte actif : le match est saisi pour ce joueur. */
   account: Account;
@@ -35,7 +42,14 @@ export function MatchList({ account, matches, onOpen, onCreate, onDelete, onProg
   const [creating, setCreating] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const dashboard = useMemo(() => buildDashboard(matches), [matches]);
+  const [filter, setFilter] = useState<DisciplineFilter>('all');
+  // Les chiffres du tableau de bord ne mélangent pas simple et double : on peut les filtrer.
+  const present = DISCIPLINES.filter((d) => matches.some((m) => m.discipline === d.value));
+  const activeFilter = present.some((d) => d.value === filter) ? filter : 'all';
+  const dashboard = useMemo(
+    () => buildDashboard(activeFilter === 'all' ? matches : matches.filter((m) => m.discipline === activeFilter)),
+    [matches, activeFilter],
+  );
   const sorted = useMemo(() => [...matches].sort((a, b) => b.date.localeCompare(a.date)), [matches]);
   const shown = showAll ? sorted : sorted.slice(0, RECENT);
 
@@ -63,6 +77,20 @@ export function MatchList({ account, matches, onOpen, onCreate, onDelete, onProg
             onCreate(m);
           }}
         />
+      )}
+
+      {present.length > 1 && (
+        <div className="chips filter-chips" role="group" aria-label="Discipline">
+          {[{ value: 'all' as const, label: 'Tout' }, ...present].map((d) => (
+            <button
+              key={d.value}
+              className={`chip small${activeFilter === d.value ? ' on' : ''}`}
+              onClick={() => setFilter(d.value)}
+            >
+              {d.label}
+            </button>
+          ))}
+        </div>
       )}
 
       <DashboardView data={dashboard} onProgress={onProgress} />

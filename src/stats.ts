@@ -97,7 +97,8 @@ export interface Insight {
 /** Conseils simples tirés des statistiques. Seuils volontairement bas pour fonctionner sur un seul match. */
 export function computeInsights(
   stats: Stats,
-  hands: { me: Hand; opp: Hand } = { me: 'right', opp: 'right' },
+  /** null : pas de conseil lié à la main de jeu (double). */
+  hands: { me: Hand; opp: Hand } | null = { me: 'right', opp: 'right' },
 ): Insight[] {
   const out: Insight[] = [];
   const { me, opp } = stats;
@@ -173,6 +174,8 @@ export function computeInsights(
       text: `Une bonne partie de tes points vient de ses fautes directes (${opp.unforcedErrors}). Garde le volant en jeu : la patience paie contre ce joueur.`,
     });
   }
+
+  if (!hands) return out;
 
   const myErr = sideBreakdown(me.errorZones, hands.me);
   if (myErr.revers >= 2 && myErr.revers > myErr.coupDroit) {

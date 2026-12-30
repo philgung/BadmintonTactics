@@ -394,3 +394,11 @@ h3 { font-size: 1rem; margin: 20px 0 8px; color: var(--muted); text-transform: u
   .vf-side .btn.quick { padding: 3px 4px; font-size: .7rem; border-radius: 9px; }
   .vf-title { font-size: .7rem; }
 }
+
+/* Double */
+.serve-info { text-align: center; font-size: .9rem; margin: 6px 0; padding: 6px 10px; background: var(--surface); border-radius: 10px; }
+.actor-row { flex-wrap: wrap; row-gap: 4px; }
+.actor-group { display: inline-flex; gap: 4px; }
+.chip.small.me.on { background: var(--me); color: var(--accent-ink); }
+.chip.small.opp.on { background: var(--opp); color: #3a1300; }
+.filter-chips { margin: 8px 0; }

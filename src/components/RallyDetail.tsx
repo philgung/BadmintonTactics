@@ -1,7 +1,7 @@
 import { colLabels } from '../hand';
 import { lastHitterFor } from '../stats';
 import { LENGTH_LABELS, LENGTH_ORDER, SHOT_LABELS } from '../types';
-import type { Hand, Outcome, Rally, ShotType, Side } from '../types';
+import type { Hand, Outcome, Rally, Roster, ShotType, Side } from '../types';
 import { Court } from './Court';
 import { OutcomeIcon, ShotIcon } from './ShotIcons';
 
@@ -25,15 +25,28 @@ interface Props {
   rally: Rally;
   /** Mains de jeu : affiche revers / coup droit sous la grille. */
   hands?: { me: Hand; opp: Hand };
+  /** Double : noms des joueurs, pour indiquer qui a joué le dernier coup. */
+  players?: Roster;
   onPatch: (patch: Partial<Rally>) => void;
   /** Appelé quand la zone est choisie : le détail est complet. */
   onDone: () => void;
 }
 
 /** Formulaire de détail d'un point : type de fin, dernier coup, zone de départ. */
-export function RallyDetail({ rally, hands, onPatch, onDone }: Props) {
+export function RallyDetail({ rally, hands, players, onPatch, onDone }: Props) {
   const hitter = rally.outcome ? lastHitterFor(rally.winner, rally.outcome) : undefined;
   const labels = hitter && hands ? colLabels(hands[hitter]) : undefined;
+  // Qui a joué le dernier coup : le joueur choisi en double, sinon l'équipe ou l'adversaire.
+  const who =
+    players && hitter
+      ? rally.hitter !== undefined
+        ? `par ${players[hitter][rally.hitter]}`
+        : hitter === 'me'
+          ? 'par ton équipe'
+          : "par l'équipe adverse"
+      : hitter === 'me'
+        ? 'par toi'
+        : "par l'adversaire";
   return (
     <>
       <p className="label">Comment s'est fini le point ?</p>
@@ -63,9 +76,26 @@ export function RallyDetail({ rally, hands, onPatch, onDone }: Props) {
         ))}
       </div>
 
+      {rally.outcome && players && hitter && (
+        <>
+          <p className="label">Qui a joué ce coup ?</p>
+          <div className="chips">
+            {([0, 1] as const).map((i) => (
+              <button
+                key={i}
+                className={`chip${rally.hitter === i ? ' on' : ''}`}
+                onClick={() => onPatch({ hitter: rally.hitter === i ? undefined : i })}
+              >
+                {players[hitter][i]}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
       {rally.outcome && (
         <>
-          <p className="label">Dernier coup joué ({hitter === 'me' ? 'par toi' : "par l'adversaire"})</p>
+          <p className="label">Dernier coup joué ({who})</p>
           <div className="chips">
             {SHOTS.map((s) => (
               <button

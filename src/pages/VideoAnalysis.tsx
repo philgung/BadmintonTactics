@@ -136,6 +136,18 @@ export function VideoAnalysis({ match, videoId, onChange, onBack }: Props) {
   const setEdit = (index: number, patch: Edit) =>
     setEdits((e) => ({ ...e, [index]: { ...e[index], ...patch } }));
 
+  if (match.discipline !== 'simple') {
+    return (
+      <>
+        <button className="link" onClick={onBack}>← Retour au match</button>
+        <p className="banner warn">
+          L'analyse de la vidéo suit deux joueurs : elle ne fonctionne pas pour le double. Utilise « Saisie sur vidéo » pour
+          saisir les points.
+        </p>
+      </>
+    );
+  }
+
   if (error && !blob) {
     return (
       <>

@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { nextServer } from './analysis';
+import { isDoubles, serveStates } from './doubles';
 import { rallyFromPreset } from './presets';
 import type { Preset } from './presets';
 import { computeScore, newRallyId } from './scoring';
+import { lastHitterFor } from './stats';
 import type { Match, Rally, RallyLength, Side } from './types';
 
 /** Logique de saisie des points, partagée par le direct et la saisie sur vidéo. */
@@ -10,11 +12,16 @@ export function useMatchEntry(match: Match, onChange: (m: Match) => void) {
   const [editingId, setEditingId] = useState<string | null>(null);
   /** Durée choisie pour le prochain point (remise à zéro après chaque point). */
   const [pendingLength, setPendingLength] = useState<RallyLength | undefined>(undefined);
+  /** Double : joueur de chaque équipe qui joue en ce moment (reste choisi d'un point à l'autre). */
+  const [actor, setActor] = useState<{ me?: 0 | 1; opp?: 0 | 1 }>({});
+  const doubles = isDoubles(match);
   const score = computeScore(match.rallies, match.setsToWin);
   const current = score.sets[score.sets.length - 1];
   const over = Boolean(score.winner);
   const server = over ? undefined : nextServer(match.rallies, match.firstServer);
   const editing = match.rallies.find((r) => r.id === editingId);
+  /** Double : qui sert (et depuis quelle case), qui reçoit. */
+  const serve = doubles && !over ? serveStates(match.rallies, match)[match.rallies.length] : undefined;
 
   const updateRally = (id: string, patch: Partial<Rally>) => {
     onChange({
@@ -46,8 +53,17 @@ export function useMatchEntry(match: Match, onChange: (m: Match) => void) {
       open,
     );
 
-  const addPreset = (winner: Side, preset: Preset) =>
-    push({ ...rallyFromPreset(score.currentSet, winner, preset), ...(pendingLength ? { length: pendingLength } : {}) }, false);
+  const addPreset = (winner: Side, preset: Preset) => {
+    const hitter = doubles ? actor[lastHitterFor(winner, preset.outcome)] : undefined;
+    push(
+      {
+        ...rallyFromPreset(score.currentSet, winner, preset),
+        ...(hitter !== undefined ? { hitter } : {}),
+        ...(pendingLength ? { length: pendingLength } : {}),
+      },
+      false,
+    );
+  };
 
   const undo = () => {
     if (!match.rallies.length) return;
@@ -68,5 +84,8 @@ export function useMatchEntry(match: Match, onChange: (m: Match) => void) {
     undo,
     pendingLength,
     setPendingLength,
+    actor,
+    setActor,
+    serve,
   };
 }

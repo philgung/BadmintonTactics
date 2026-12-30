@@ -47,12 +47,20 @@ export interface Rally {
   shot?: ShotType;
   /** Zone du terrain du dernier frappeur, d'où part le dernier coup. */
   zone?: Zone;
+  /** Double : joueur de l'équipe du dernier frappeur (0 ou 1) qui a joué le dernier coup. */
+  hitter?: 0 | 1;
   /** Durée de l'échange (facultatif). */
   length?: RallyLength;
   /** Instant du début de l'échange dans la vidéo du match (en secondes), quand le point vient de l'analyse vidéo. */
   videoAt?: number;
   note?: string;
   at: number;
+}
+
+/** Les deux joueurs de chaque équipe (double et double mixte). Le premier de `me` est le joueur du compte. */
+export interface Roster {
+  me: [string, string];
+  opp: [string, string];
 }
 
 export interface Match {
@@ -63,6 +71,12 @@ export interface Match {
   discipline: 'simple' | 'double' | 'mixte';
   /** Qui sert en premier au début du match (par défaut : moi). */
   firstServer?: Side;
+  /** Double : les quatre joueurs. `me` et `opponent` portent alors les noms des équipes (« A / B »). */
+  players?: Roster;
+  /** Double : joueur de l'équipe au service qui sert le premier point (case droite), 0 ou 1. */
+  firstServerIdx?: 0 | 1;
+  /** Double : joueur de l'autre équipe qui reçoit le premier service (case droite), 0 ou 1. */
+  firstReceiverIdx?: 0 | 1;
   /** Format du match (par défaut : 2 sets gagnants). */
   setsToWin?: SetsToWin;
   /** Compte (joueur suivi) auquel appartient ce match. */

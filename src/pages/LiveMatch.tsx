@@ -6,6 +6,7 @@ import { OpponentCard } from '../components/OpponentCard';
 import { QuickColumn } from '../components/QuickColumn';
 import { RallyDetail } from '../components/RallyDetail';
 import { Scoreboard } from '../components/Scoreboard';
+import { isDoubles, playerName } from '../doubles';
 import { computeScore, DEFAULT_SETS_TO_WIN, INTERVAL_POINTS, isInterval } from '../scoring';
 import { useMatchEntry } from '../useMatchEntry';
 import { LENGTH_ORDER, LENGTH_SHORT } from '../types';
@@ -59,6 +60,7 @@ export function LiveMatch({
   const { score, current, over, server, editing } = entry;
   const [mode, setMode] = useState<Mode>(loadMode);
   const hands = { me: match.myHand ?? 'right', opp: match.oppHand ?? 'right' } as const;
+  const doubles = isDoubles(match);
 
   const setsToWin = match.setsToWin ?? DEFAULT_SETS_TO_WIN;
   // Passer à 1 set n'est possible que si aucun point n'a été joué au-delà du premier set.
@@ -81,10 +83,20 @@ export function LiveMatch({
     <section className="live">
       <Scoreboard match={match} score={score} current={current} server={server} />
 
-      <p className="muted small center">
-        {match.opponent} est {HAND_LABELS[hands.opp]} : {aimHint(hands.opp)}
-      </p>
-      <OpponentCard name={match.opponent} history={history} />
+      {doubles && entry.serve && (
+        <p className="serve-info">
+          Service : <strong>{playerName(match, entry.serve.side, entry.serve.server)}</strong> (case{' '}
+          {entry.serve.court === 'right' ? 'droite' : 'gauche'}) · reçoit :{' '}
+          <strong>{playerName(match, entry.serve.side === 'me' ? 'opp' : 'me', entry.serve.receiver)}</strong>
+        </p>
+      )}
+
+      {!doubles && (
+        <p className="muted small center">
+          {match.opponent} est {HAND_LABELS[hands.opp]} : {aimHint(hands.opp)}
+        </p>
+      )}
+      <OpponentCard name={match.opponent} history={history} showHand={!doubles} />
 
       {score.sets.length > 1 && (
         <p className="muted center">
@@ -136,7 +148,9 @@ export function LiveMatch({
         {match.videoId ? (
           <>
             <button className="btn ghost" onClick={onPlayVideo}>▶ Saisie sur vidéo</button>
-            <button className="btn ghost" onClick={onAnalyzeVideo}>✨ Analyser la vidéo</button>
+            {match.discipline === 'simple' && (
+              <button className="btn ghost" onClick={onAnalyzeVideo}>✨ Analyser la vidéo</button>
+            )}
             <button className="btn ghost" onClick={onDeleteVideo}>Supprimer la vidéo</button>
           </>
         ) : (
@@ -158,6 +172,7 @@ export function LiveMatch({
           <RallyDetail
             rally={editing}
             hands={hands}
+            players={match.players}
             onPatch={(patch) => entry.updateRally(editing.id, patch)}
             onDone={() => entry.setEditingId(null)}
           />
@@ -177,6 +192,24 @@ export function LiveMatch({
             </button>
           ))}
         </div>
+        {doubles && match.players && mode === 'express' && (
+          <div className="len-row actor-row">
+            <span>Joueur du coup :</span>
+            {(['me', 'opp'] as const).map((side) => (
+              <span key={side} className="actor-group">
+                {([0, 1] as const).map((i) => (
+                  <button
+                    key={i}
+                    className={`chip small ${side}${entry.actor[side] === i ? ' on' : ''}`}
+                    onClick={() => entry.setActor((a) => ({ ...a, [side]: a[side] === i ? undefined : i }))}
+                  >
+                    {match.players![side][i]}
+                  </button>
+                ))}
+              </span>
+            ))}
+          </div>
+        )}
         {mode === 'express' ? (
           <QuickColumn
             side="me"

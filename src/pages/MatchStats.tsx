@@ -1,5 +1,6 @@
 import { average, findRuns, matchMetrics, pct, pressureStats, previousMatches, serviceStats } from '../analysis';
 import { Court } from '../components/Court';
+import { doublesInsights, isDoubles, playerBreakdown } from '../doubles';
 import {
   decisivePoints,
   deepInsights,
@@ -31,7 +32,13 @@ export function MatchStats({ match, allMatches, onChange, onBack }: Props) {
   const stats = computeStats(match.rallies);
   const hands = { me: match.myHand ?? 'right', opp: match.oppHand ?? 'right' } as const;
   const setsToWin = match.setsToWin ?? 2;
-  const allInsights = [...computeInsights(stats, hands), ...deepInsights(match.rallies, setsToWin)];
+  const doubles = isDoubles(match);
+  const allInsights = [
+    ...computeInsights(stats, doubles ? null : hands),
+    ...(doubles ? doublesInsights(match) : []),
+    ...deepInsights(match.rallies, setsToWin),
+  ];
+  const players = doubles ? playerBreakdown(match) : [];
   const reliability = (() => {
     const me = shotReliability(stats.me);
     const opp = shotReliability(stats.opp);
@@ -100,13 +107,15 @@ export function MatchStats({ match, allMatches, onChange, onBack }: Props) {
             <option value="left">{HAND_LABELS.left}</option>
           </select>
         </label>
-        <label>
-          Main de {match.opponent}
-          <select value={hands.opp} onChange={(e) => onChange({ ...match, oppHand: e.target.value as Hand })}>
-            <option value="right">{HAND_LABELS.right}</option>
-            <option value="left">{HAND_LABELS.left}</option>
-          </select>
-        </label>
+        {!doubles && (
+          <label>
+            Main de {match.opponent}
+            <select value={hands.opp} onChange={(e) => onChange({ ...match, oppHand: e.target.value as Hand })}>
+              <option value="right">{HAND_LABELS.right}</option>
+              <option value="left">{HAND_LABELS.left}</option>
+            </select>
+          </label>
+        )}
       </div>
 
       <div className="tiles">
@@ -120,6 +129,32 @@ export function MatchStats({ match, allMatches, onChange, onBack }: Props) {
       <p className="muted small">
         {stats.detailed} point(s) détaillé(s) sur {stats.total}.
       </p>
+
+      {doubles && (
+        <>
+          <h3>Par joueur</h3>
+          <table className="table">
+            <thead>
+              <tr><th>Joueur</th><th>Gagnants</th><th>Fautes dir.</th><th>Fautes prov.</th><th>Au service</th></tr>
+            </thead>
+            <tbody>
+              {players.map((p) => (
+                <tr key={`${p.side}${p.idx}`}>
+                  <td>{p.name}</td>
+                  <td>{p.winners}</td>
+                  <td>{p.unforced}</td>
+                  <td>{p.forced}</td>
+                  <td>{p.servePlayed ? `${p.serveWon}/${p.servePlayed}` : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted small">
+            Coups gagnants et fautes comptés quand le joueur du coup est renseigné (« Joueur du coup » en saisie Express,
+            ou dans le détail d'un point). « Au service » : points gagnés par son équipe quand il sert.
+          </p>
+        </>
+      )}
 
       <h3>Service</h3>
       <div className="tiles two">

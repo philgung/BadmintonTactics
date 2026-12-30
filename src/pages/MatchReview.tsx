@@ -64,6 +64,7 @@ export function MatchReview({ match, onChange, onBack, onShowStats }: Props) {
           key={rally.id}
           rally={rally}
           hands={{ me: match.myHand ?? 'right', opp: match.oppHand ?? 'right' }}
+          players={match.players}
           onPatch={patch}
           onDone={() => {
             if (!last) go(1);
