@@ -84,6 +84,12 @@ public/            manifest PWA, icône, service worker
 - Synchronisation entre appareils (Supabase ou autre backend).
 - Conseils générés par IA à partir de l'historique.
 
+## Base de connaissances
+
+[`knowledge/badminton-base-connaissances.md`](knowledge/badminton-base-connaissances.md) : règles, technique, tactique, préparation physique et mentale, méthode d'analyse de match, et correspondance avec les statistiques de l'application (section 8). Chaque fiche a un identifiant stable (`[TACT-MARGE-RISQUE]`…) pour la retrouver par recherche.
+
+Le fichier du dépôt est la référence. Le workflow `.github/workflows/wiki.yml` en publie une copie sur le wiki GitHub à chaque modification (le wiki doit avoir au moins une page : Wiki > « Create the first page », une seule fois). Ne pas modifier la copie du wiki.
+
 ## Structure du projet
 
 ```

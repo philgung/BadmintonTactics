@@ -1,0 +1,54 @@
+name: Wiki
+
+# Publie la base de connaissances (knowledge/) sur le wiki GitHub du dépôt.
+# Prérequis : le wiki doit avoir au moins une page (Wiki > « Create the first page »), sinon son dépôt Git n'existe pas encore.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'knowledge/**'
+      - 'scripts/wiki.mjs'
+      - '.github/workflows/wiki.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Générer les pages du wiki
+        run: node scripts/wiki.mjs wiki-out
+
+      - name: Publier sur le wiki
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          if ! git clone "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.wiki.git" wiki; then
+            echo "::error::Le wiki n'existe pas encore : crée sa première page depuis l'onglet Wiki du dépôt, puis relance ce workflow."
+            exit 1
+          fi
+          cp wiki-out/*.md wiki/
+          cd wiki
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Le wiki est déjà à jour."
+          else
+            git commit -m "Synchronisation de la base de connaissances (${GITHUB_SHA::7})"
+            git push
+          fi
