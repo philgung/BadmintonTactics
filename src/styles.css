@@ -402,3 +402,26 @@ h3 { font-size: 1rem; margin: 20px 0 8px; color: var(--muted); text-transform: u
 .chip.small.me.on { background: var(--me); color: var(--accent-ink); }
 .chip.small.opp.on { background: var(--opp); color: #3a1300; }
 .filter-chips { margin: 8px 0; }
+
+
+/* ---------- Plan de jeu et rappel de sauvegarde ---------- */
+.plan h3 { margin: 0; }
+.plan h4 { margin: 14px 0 6px; font-size: .9rem; color: var(--muted); font-weight: 600; }
+.plan-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+.plan-item { display: flex; gap: 10px; align-items: baseline; }
+.plan-mark { width: 1.2em; text-align: center; font-weight: 700; flex: none; }
+.plan-item.met .plan-mark { color: var(--accent); }
+.plan-item.missed .plan-mark { color: var(--bad); }
+.plan-item.ongoing .plan-mark, .plan-item.unknown .plan-mark { color: var(--muted); }
+.plan-edit { display: grid; grid-template-columns: 1fr 4.5rem auto auto; gap: 8px; align-items: center; }
+.plan-edit input { margin: 0; }
+.plan-add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.plan-add select { flex: 1 1 12rem; margin: 0; }
+.plan-suggest { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.plan-history { margin: 12px 0 0; }
+.plan-score { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+.plan-score.all { border-color: var(--accent); color: var(--accent); }
+.card label.check { display: flex; gap: 8px; align-items: center; color: inherit; }
+.card label.check input { width: auto; margin: 0; }
+.backup-reminder p { margin: 0 0 8px; }
+.data-actions .muted { margin: 8px 0; }

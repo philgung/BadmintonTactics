@@ -9,6 +9,7 @@ import {
   mergeImport,
   normalizeStore,
   renameAccount,
+  setAccountPlan,
   setActive,
 } from '../../src/data/accounts';
 import { matchesAgainst, matchMetrics } from '../../src/domain/analysis';
@@ -132,6 +133,35 @@ describe('import / export', () => {
   it('exporte tout sans filtre', () => {
     const store = addAccount(createStore([match('a')]), 'Camille');
     expect(buildExport(store).accounts).toHaveLength(2);
+  });
+});
+
+describe('plan de jeu dans les sauvegardes', () => {
+  const plan = [{ id: 'p1', kind: 'unforced-max' as const, value: 3 }];
+
+  it('le plan du compte et celui des matchs survivent à l\'export puis à l\'import', () => {
+    let source = addAccount(createStore([match('a')]), 'Camille');
+    source = setAccountPlan(source, source.activeId, plan);
+    source = { ...source, matches: [...source.matches, { ...match('c'), accountId: source.activeId, plan }] };
+
+    const file = JSON.parse(JSON.stringify(buildExport(source, source.activeId)));
+    const res = mergeImport(createStore([match('x')]), file);
+    const camille = res.store.accounts.find((a) => a.name === 'Camille')!;
+    expect(camille.plan).toEqual(plan);
+    expect(res.store.matches.find((m) => m.id === 'c')?.plan).toEqual(plan);
+  });
+
+  it('un plan invalide dans un fichier est ignoré', () => {
+    const bad = { version: 2, accounts: [{ id: 'Z', name: 'Zoé', plan: [{ kind: 'zzz', value: 1 }] }], matches: [] };
+    const res = mergeImport(createStore(), bad);
+    expect(res.store.accounts.find((a) => a.id === 'Z')?.plan).toBeUndefined();
+  });
+
+  it('une liste vide retire le plan du compte', () => {
+    const store = createStore();
+    const withPlan = setAccountPlan(store, store.activeId, plan);
+    expect(activeAccount(withPlan).plan).toEqual(plan);
+    expect(activeAccount(setAccountPlan(withPlan, store.activeId, [])).plan).toBeUndefined();
   });
 });
 

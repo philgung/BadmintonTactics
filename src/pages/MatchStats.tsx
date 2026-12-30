@@ -16,6 +16,7 @@ import {
 } from '../domain/deepstats';
 import { colLabels, HAND_LABELS, sideBreakdown } from '../domain/hand';
 import { computeScore } from '../domain/scoring';
+import { PlanProgress } from '../components/PlanProgress';
 import { computeInsights, computeStats } from '../domain/stats';
 import { LENGTH_LABELS, SHOT_LABELS } from '../domain/types';
 import type { Hand, Match, ShotType } from '../domain/types';
@@ -216,6 +217,8 @@ export function MatchStats({ match, allMatches, onChange, onBack }: Props) {
           </table>
         </>
       )}
+
+      <PlanProgress match={match} />
 
       <h3>Conseils tactiques</h3>
       <ul className="insights">

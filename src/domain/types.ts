@@ -37,6 +37,25 @@ export interface Zone {
   col: 0 | 1 | 2;
 }
 
+/** Type de consigne d'un plan de jeu (voir domain/gameplan.ts). */
+export type DirectiveKind =
+  | 'unforced-max'
+  | 'shot-errors-max'
+  | 'winners-min'
+  | 'shot-winners-min'
+  | 'serve-min'
+  | 'pressure-min'
+  | 'start-min'
+  | 'long-min';
+
+/** Une consigne mesurable du plan de jeu : un critère et son seuil (`value`), éventuellement pour un coup. */
+export interface Directive {
+  id: string;
+  kind: DirectiveKind;
+  shot?: ShotType;
+  value: number;
+}
+
 export interface Rally {
   id: string;
   set: number;
@@ -79,6 +98,8 @@ export interface Match {
   firstReceiverIdx?: 0 | 1;
   /** Format du match (par défaut : 2 sets gagnants). */
   setsToWin?: SetsToWin;
+  /** Plan de jeu appliqué à ce match : copie des consignes du compte au moment de la création. */
+  plan?: Directive[];
   /** Compte (joueur suivi) auquel appartient ce match. */
   accountId?: string;
   /** Vidéo de ce match, stockée sur l'appareil (jamais exportée). Supprimée avec le match. */

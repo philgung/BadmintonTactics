@@ -1,5 +1,6 @@
 import { newRallyId } from '../domain/scoring';
-import type { Hand, Match } from '../domain/types';
+import { sanitizePlan } from '../domain/gameplan';
+import type { Directive, Hand, Match } from '../domain/types';
 
 /** Un compte = un joueur dont on saisit les matchs. Local à l'appareil, sans connexion. */
 export interface Account {
@@ -7,6 +8,8 @@ export interface Account {
   name: string;
   /** Main de jeu du joueur, proposée par défaut à la création d'un match. */
   hand?: Hand;
+  /** Plan de jeu proposé pour le prochain match (copié dans chaque nouveau match). */
+  plan?: Directive[];
 }
 
 export interface Store {
@@ -80,6 +83,14 @@ export function setAccountHand(store: Store, id: string, hand: Hand): Store {
   return { ...store, accounts: store.accounts.map((a) => (a.id === id ? { ...a, hand } : a)) };
 }
 
+/** Définit le plan de jeu du compte (liste vide : aucun plan). */
+export function setAccountPlan(store: Store, id: string, plan: Directive[]): Store {
+  return {
+    ...store,
+    accounts: store.accounts.map((a) => (a.id === id ? { ...a, plan: plan.length ? plan : undefined } : a)),
+  };
+}
+
 /** Supprime un compte et ses matchs. Le dernier compte ne peut pas être supprimé. */
 export function deleteAccount(store: Store, id: string): Store {
   if (store.accounts.length <= 1 || !store.accounts.some((a) => a.id === id)) return store;
@@ -131,7 +142,7 @@ export function mergeImport(store: Store, data: unknown): ImportResult {
   const knownAccounts = new Set(store.accounts.map((a) => a.id));
   const newAccounts = incomingAccounts
     .filter((a) => !knownAccounts.has(a.id))
-    .map((a) => ({ id: a.id, name: cleanName(a.name), hand: a.hand }));
+    .map((a) => ({ id: a.id, name: cleanName(a.name), hand: a.hand, plan: sanitizePlan(a.plan) }));
   const accounts = [...store.accounts, ...newAccounts];
   const accountIds = new Set(accounts.map((a) => a.id));
 
@@ -140,6 +151,7 @@ export function mergeImport(store: Store, data: unknown): ImportResult {
     .filter((m) => !knownMatches.has(m.id))
     .map((m) => ({
       ...withoutVideo(m),
+      plan: sanitizePlan(m.plan),
       accountId: m.accountId && accountIds.has(m.accountId) ? m.accountId : store.activeId,
     }));
 

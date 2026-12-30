@@ -1,12 +1,15 @@
 import { useMemo, useRef, useState } from 'react';
 import type { Account } from '../data/accounts';
+import { readLastBackup, readSnooze, snooze } from '../data/backup';
+import { BackupReminder } from '../components/BackupReminder';
 import { DashboardView } from '../components/DashboardView';
 import { IconPlus, IconTrash } from '../components/Icons';
 import { NewMatchForm } from '../components/NewMatchForm';
+import { PlanCard } from '../components/PlanCard';
 import { buildDashboard } from '../domain/dashboard';
 import { isSingleSet } from '../domain/match';
 import { matchOutcome, matchResultLabel } from '../domain/scoring';
-import type { Match } from '../domain/types';
+import type { Directive, Match } from '../domain/types';
 
 type DisciplineFilter = 'all' | Match['discipline'];
 const DISCIPLINES: { value: Match['discipline']; label: string }[] = [
@@ -23,8 +26,9 @@ interface Props {
   onCreate: (m: Match) => void;
   onDelete: (id: string) => void;
   onProgress: () => void;
-  /** all = true : export de tous les comptes. */
-  onExport: (all: boolean) => void;
+  /** all = true : export de tous les comptes. Renvoie false si l'utilisateur annule. */
+  onExport: (all: boolean) => Promise<boolean>;
+  onPlanChange: (plan: Directive[]) => void;
   onImport: (file: File) => Promise<void>;
 }
 
@@ -33,8 +37,25 @@ const RECENT = 5;
 
 const BADGE = { win: 'V', loss: 'D', live: '…' } as const;
 
-export function MatchList({ account, matches, onOpen, onCreate, onDelete, onProgress, onExport, onImport }: Props) {
+export function MatchList({
+  account,
+  matches,
+  onOpen,
+  onCreate,
+  onDelete,
+  onProgress,
+  onExport,
+  onPlanChange,
+  onImport,
+}: Props) {
   const [creating, setCreating] = useState(false);
+  const [now] = useState(() => Date.now());
+  const [lastBackup, setLastBackup] = useState(readLastBackup);
+  const [snoozedUntil, setSnoozedUntil] = useState(readSnooze);
+  const doExport = async (all: boolean) => {
+    await onExport(all);
+    setLastBackup(readLastBackup());
+  };
   const [showAll, setShowAll] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState<DisciplineFilter>('all');
@@ -61,6 +82,20 @@ export function MatchList({ account, matches, onOpen, onCreate, onDelete, onProg
           </button>
         )}
       </div>
+
+      {!creating && (
+        <BackupReminder
+          now={now}
+          lastBackup={lastBackup}
+          snoozedUntil={snoozedUntil}
+          matchCount={matches.length}
+          onBackup={() => void doExport(true)}
+          onLater={() => {
+            snooze();
+            setSnoozedUntil(readSnooze());
+          }}
+        />
+      )}
 
       {creating && (
         <NewMatchForm
@@ -89,6 +124,8 @@ export function MatchList({ account, matches, onOpen, onCreate, onDelete, onProg
       )}
 
       <DashboardView data={dashboard} onProgress={onProgress} />
+
+      <PlanCard plan={account.plan ?? []} matches={matches} onChange={onPlanChange} />
 
       {sorted.length > 0 && (
         <>
@@ -134,11 +171,15 @@ export function MatchList({ account, matches, onOpen, onCreate, onDelete, onProg
 
       <details className="data-actions">
         <summary>Sauvegarde des données</summary>
+        <p className="muted small">
+          Les données restent sur ce téléphone. L'export crée un fichier à enregistrer (Drive, iCloud, e-mail…) ;
+          l'import le fusionne sans doublon. Les vidéos ne sont pas incluses.
+        </p>
         <div className="row-actions">
-          <button className="btn ghost" onClick={() => onExport(false)} disabled={!matches.length}>
+          <button className="btn ghost" onClick={() => void doExport(false)} disabled={!matches.length}>
             Exporter ce compte
           </button>
-          <button className="btn ghost" onClick={() => onExport(true)}>Tout exporter</button>
+          <button className="btn ghost" onClick={() => void doExport(true)}>Tout exporter</button>
           <button className="btn ghost" onClick={() => fileRef.current?.click()}>Importer</button>
           <input
             ref={fileRef}

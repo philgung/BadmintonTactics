@@ -7,6 +7,7 @@ import {
   mergeImport,
   renameAccount,
   setAccountHand,
+  setAccountPlan,
   setActive,
 } from './data/accounts';
 import type { Store } from './data/accounts';
@@ -141,6 +142,7 @@ export default function App() {
               setStore((s) => ({ ...s, matches: s.matches.filter((m) => m.id !== id) }));
             }}
             onExport={(all) => exportData(store, all ? undefined : account.id)}
+            onPlanChange={(plan) => setStore((s) => setAccountPlan(s, s.activeId, plan))}
             onImport={importFile}
           />
         )}

@@ -970,6 +970,14 @@ Les conseils affichés par l'application sont volontairement courts. Pour aller 
 - Conditions de prise de vue : caméra **fixe** (trépied), derrière le terrain, les deux joueurs visibles en entier ; garder l'écran allumé et l'application ouverte pendant l'analyse.
 - Limites : l'analyse ne reconnaît ni le type de coup, ni la fin de point, ni la zone. Ces éléments se complètent ensuite dans la revue du match, avec `[ANAL-VIDEO]` comme guide.
 
+### [APP-PLAN] Plan de jeu et suivi des consignes
+**Mots-clés :** plan de jeu, consigne, objectif de match, fautes directes, service, fin de set, suivi, bilan
+- Avant un match, le joueur fixe 1 à 5 **consignes mesurables** (5 au maximum : mieux vaut peu de consignes, bien tenues). L'application en propose d'après les derniers matchs.
+- Consignes disponibles : limiter les fautes directes ; limiter les fautes sur un coup ; marquer un nombre de coups gagnants ; marquer un nombre de points avec un coup ; gagner un pourcentage des points sur son service, en fin de set serrée (13 points et plus, 2 points d'écart au plus), dans les 5 premiers points d'un set, ou en échange long (10 coups et plus).
+- Pendant et après le match, chaque consigne est **tenue**, **non tenue**, **en cours** ou **non vérifiable** (pas assez de points saisis). Un plafond dépassé est perdu tout de suite ; un pourcentage n'est jugé qu'à la fin.
+- Bien choisir une consigne : viser **un peu mieux que d'habitude**, sur un point faible mesuré, plutôt qu'un objectif de résultat (voir `[TACT-MARGE-RISQUE]` pour les fautes directes). Une consigne en nombre de points dépend de la durée du match : l'ajuster pour un match à 1 set.
+- Une consigne tenue ne garantit pas la victoire : elle indique si le plan de jeu a été **appliqué**. C'est le suivi sur plusieurs matchs qui montre si le point faible se corrige.
+
 ### [APP-LIMITES] Ce que l'application ne saisit pas
 **Mots-clés :** limites, état de l'échange, zone d'arrivée, hauteur d'impact, cause probable, hypothèse
 Certaines données de `[ANAL-DONNEES-A-RELEVER]` ne sont pas saisies par l'application et se relèvent à part (vidéo, carnet) :

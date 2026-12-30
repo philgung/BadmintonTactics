@@ -28,6 +28,8 @@ export function NewMatchForm({ account, matches, onCreate, onCancel }: Props) {
   const [receiverIdx, setReceiverIdx] = useState<0 | 1>(0);
   const [firstServer, setFirstServer] = useState<Side>('me');
   const [setsToWin, setSetsToWin] = useState<SetsToWin>(2);
+  const plan = account.plan ?? [];
+  const [usePlan, setUsePlan] = useState(true);
 
   const partnerName = partner.trim() || 'Partenaire';
   const names: Roster = {
@@ -52,9 +54,8 @@ export function NewMatchForm({ account, matches, onCreate, onCancel }: Props) {
   const [editOppHand, setEditOppHand] = useState(false);
   const oppHandKnown = rememberedOppHand !== undefined && !editOppHand;
 
-  const create = () =>
-    onCreate(
-      doubles
+  const create = () => {
+    const match = doubles
         ? newDoublesMatch({
             me: account.name,
             discipline: discipline as 'double' | 'mixte',
@@ -65,8 +66,10 @@ export function NewMatchForm({ account, matches, onCreate, onCancel }: Props) {
             setsToWin,
             myHand,
           })
-        : newSinglesMatch({ me: account.name, opponent, firstServer, oppHand, setsToWin, myHand }),
-    );
+        : newSinglesMatch({ me: account.name, opponent, firstServer, oppHand, setsToWin, myHand });
+    // Copie du plan : modifier le plan plus tard ne change pas le bilan de ce match.
+    onCreate(usePlan && plan.length ? { ...match, plan: plan.map((d) => ({ ...d })) } : match);
+  };
 
   return (
     <div className="card">
@@ -165,6 +168,12 @@ export function NewMatchForm({ account, matches, onCreate, onCancel }: Props) {
           <option value={1}>1 set (entraînement)</option>
         </select>
       </label>
+      {plan.length > 0 && (
+        <label className="check">
+          <input type="checkbox" checked={usePlan} onChange={(e) => setUsePlan(e.target.checked)} /> Appliquer mon plan de
+          jeu ({plan.length} consigne{plan.length > 1 ? 's' : ''})
+        </label>
+      )}
       <button className="btn primary full" onClick={create}>Commencer</button>
     </div>
   );

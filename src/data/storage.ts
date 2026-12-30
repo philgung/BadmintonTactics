@@ -1,6 +1,7 @@
 import { buildExport, createStore, goalKey, normalizeStore } from './accounts';
 import type { Store } from './accounts';
 import type { Match } from '../domain/types';
+import { markBackup } from './backup';
 
 /** Ancien format : liste de matchs, sans notion de compte. Conservé tel quel comme sauvegarde. */
 const KEY_V1 = 'badminton-tactics:matches:v1';
@@ -40,8 +41,11 @@ export function saveStore(store: Store): void {
   }
 }
 
-/** Télécharge un compte (et ses matchs), ou tout si `accountId` est absent. */
-export async function exportData(store: Store, accountId?: string): Promise<void> {
+/**
+ * Exporte un compte (et ses matchs), ou tout si `accountId` est absent.
+ * Renvoie false si l'utilisateur a annulé. Une sauvegarde complète (tous les comptes) remet à zéro le rappel.
+ */
+export async function exportData(store: Store, accountId?: string): Promise<boolean> {
   const file = buildExport(store, accountId);
   const label = accountId ? (file.accounts[0]?.name ?? 'compte') : 'tout';
   const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'compte';
@@ -54,9 +58,10 @@ export async function exportData(store: Store, accountId?: string): Promise<void
   if (touch && navigator.canShare?.({ files: [shareable] })) {
     try {
       await navigator.share({ files: [shareable], title: 'Sauvegarde Badminton Tactique' });
-      return;
+      if (!accountId || store.accounts.length === 1) markBackup();
+      return true;
     } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return; // l'utilisateur a annulé
+      if (e instanceof DOMException && e.name === 'AbortError') return false; // l'utilisateur a annulé
     }
   }
 
@@ -66,6 +71,8 @@ export async function exportData(store: Store, accountId?: string): Promise<void
   a.download = fileName;
   a.click();
   URL.revokeObjectURL(url);
+  if (!accountId || store.accounts.length === 1) markBackup();
+  return true;
 }
 
 export async function readImportFile(file: File): Promise<unknown> {

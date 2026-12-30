@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { aimHint, HAND_LABELS } from '../domain/hand';
 import { IconList, IconPlus, IconUndo, IconZap } from '../components/Icons';
 import { OpponentCard } from '../components/OpponentCard';
+import { PlanProgress } from '../components/PlanProgress';
 import { QuickColumn } from '../components/QuickColumn';
 import { RallyDetail } from '../components/RallyDetail';
 import { Scoreboard } from '../components/Scoreboard';
@@ -98,6 +99,7 @@ export function LiveMatch({
         </p>
       )}
       <OpponentCard name={match.opponent} history={history} showHand={!doubles} />
+      <PlanProgress match={match} />
 
       {score.sets.length > 1 && (
         <p className="muted center">
