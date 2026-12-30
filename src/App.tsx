@@ -20,6 +20,7 @@ import { Progress } from './pages/Progress';
 import { MatchStats } from './pages/MatchStats';
 import { Quiz } from './pages/Quiz';
 import { Recorder } from './pages/Recorder';
+import { VideoAnalysis } from './pages/VideoAnalysis';
 import { VideoEntry } from './pages/VideoEntry';
 import { Videos } from './pages/Videos';
 import { exportData, loadStore, readImportFile, saveStore } from './storage';
@@ -36,6 +37,7 @@ type View =
   | { name: 'videos'; forMatch: string }
   | { name: 'record'; matchId: string }
   | { name: 'videoEntry'; matchId: string }
+  | { name: 'videoAnalysis'; matchId: string }
   | { name: 'quiz' };
 
 const NEW_ACCOUNT = '__new__';
@@ -152,6 +154,7 @@ export default function App() {
               onFilm={() => setView({ name: 'record', matchId: current.id })}
               onPickVideo={() => setView({ name: 'videos', forMatch: current.id })}
               onPlayVideo={() => setView({ name: 'videoEntry', matchId: current.id })}
+              onAnalyzeVideo={() => setView({ name: 'videoAnalysis', matchId: current.id })}
               onDeleteVideo={async () => {
                 if (!current.videoId || !confirm('Supprimer la vidéo de ce match ? Les points saisis sont conservés.')) return;
                 await deleteVideo(current.videoId).catch(() => {});
@@ -217,6 +220,14 @@ export default function App() {
               linkVideo(videoMatch.id, undefined);
               setView({ name: 'match', id: videoMatch.id });
             }}
+          />
+        )}
+        {view.name === 'videoAnalysis' && videoMatch?.videoId && (
+          <VideoAnalysis
+            match={videoMatch}
+            videoId={videoMatch.videoId}
+            onChange={update}
+            onBack={() => setView({ name: 'match', id: videoMatch.id })}
           />
         )}
         {view.name === 'quiz' && <Quiz />}

@@ -49,6 +49,8 @@ export interface Rally {
   zone?: Zone;
   /** Durée de l'échange (facultatif). */
   length?: RallyLength;
+  /** Instant du début de l'échange dans la vidéo du match (en secondes), quand le point vient de l'analyse vidéo. */
+  videoAt?: number;
   note?: string;
   at: number;
 }

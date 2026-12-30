@@ -298,3 +298,24 @@ h3 { font-size: 1rem; margin: 20px 0 8px; color: var(--muted); text-transform: u
 .len-row { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
   font-size: .8rem; color: var(--muted); }
 .chip.small { padding: 4px 10px; font-size: .8rem; }
+
+/* Analyse de la vidéo */
+.ana-canvas { width: 100%; height: auto; border-radius: 12px; touch-action: manipulation; background: #000; display: block; }
+.ana-bar { height: 10px; border-radius: 6px; background: var(--surface-2); overflow: hidden; margin: 8px 0; }
+.ana-bar > div { height: 100%; background: var(--accent); transition: width .3s; }
+.ana-list { list-style: none; padding: 0; margin: 12px 0; }
+.ana-head, .ana-row { display: grid; grid-template-columns: 28px 52px 1fr auto; align-items: center; gap: 8px;
+  padding: 6px 4px; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.ana-head { color: var(--muted); font-size: .8rem; }
+.ana-win { display: flex; gap: 8px; }
+.ana-win > * { flex: 1; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ana-win b.me { color: var(--me); }
+.ana-win b.opp { color: var(--opp); }
+.ana-row.skipped { opacity: .4; text-decoration: line-through; }
+.ana-meta { display: flex; align-items: center; gap: 6px; font-size: .8rem; }
+.ana-meta .link { font-size: .8rem; }
+.conf { font-style: normal; }
+.conf.high { color: var(--accent); }
+.conf.medium { color: #fbbf24; }
+.conf.low, .conf.none { color: var(--bad); }
+.banner.warn { background: #4a2a21; }

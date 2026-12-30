@@ -22,6 +22,8 @@ interface Props {
   onPickVideo: () => void;
   /** Rejouer la vidéo du match pour saisir les points. */
   onPlayVideo: () => void;
+  /** Analyser la vidéo sur l'appareil pour proposer les points. */
+  onAnalyzeVideo: () => void;
   onDeleteVideo: () => void;
   /** Matchs précédents contre le même adversaire. */
   history: Match[];
@@ -49,6 +51,7 @@ export function LiveMatch({
   onFilm,
   onPickVideo,
   onPlayVideo,
+  onAnalyzeVideo,
   onDeleteVideo,
   history,
 }: Props) {
@@ -133,6 +136,7 @@ export function LiveMatch({
         {match.videoId ? (
           <>
             <button className="btn ghost" onClick={onPlayVideo}>▶ Saisie sur vidéo</button>
+            <button className="btn ghost" onClick={onAnalyzeVideo}>✨ Analyser la vidéo</button>
             <button className="btn ghost" onClick={onDeleteVideo}>Supprimer la vidéo</button>
           </>
         ) : (
