@@ -135,6 +135,7 @@ export default function App() {
               setStore((s) => ({ ...s, matches: [...s.matches, { ...m, accountId: s.activeId }] }));
               setView({ name: 'match', id: m.id });
             }}
+            onProgress={() => setView({ name: 'progress' })}
             onDelete={(id) => {
               dropVideos(store.matches.filter((m) => m.id === id));
               setStore((s) => ({ ...s, matches: s.matches.filter((m) => m.id !== id) }));
